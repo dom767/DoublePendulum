@@ -1,7 +1,6 @@
 export const chapters=[
-  {at:0,number:'01',title:'One experiment',text:'Follow this pendulum into the top-left corner of four experiments.'},
-  {at:4,number:'02',title:'Keep one. Add three.',text:'Hold the original pendulum in place while three new neighbours fade in.'},
-  {at:9,number:'02',title:'Almost the same beginning',text:'Reset all four at rest, with only 0.01° between neighbouring starting angles.'},
+  {at:0,number:'01',title:'More pendulums',text:'Now lets look at four pendulums'},
+  {at:9,number:'02',title:'Similar starting positions',text:'Reset all four, with only 0.01° between neighbouring starting angles.'},
   {at:12,number:'02',title:'Make room for four',text:'Pull straight back to frame the 2 × 2 grid. The original stays in the top-left corner.'},
   {at:25,number:'02',title:'Small differences can grow',text:'Let time run. Nearby starting conditions can lead to different trajectories: sensitivity to initial conditions.'},
   {at:35,number:'02',title:'Sensitivity to initial conditions',text:'The rules are deterministic. In a chaotic regime, tiny differences can grow and limit prediction. Some initial conditions remain regular.'},
@@ -22,8 +21,8 @@ export const chapters=[
 
 /** Stable authored points. Durations are seconds; order and actions are code-owned. */
 export const defaultTimeline=Object.freeze([
-  {id:'introduction',label:'Single-arm introduction',action:'opening',caption:'A regular, repeating rhythm.',duration:10,original:-18},
-  {id:'growth',label:'Grow the second arm',action:'growth',caption:'One more arm. A richer motion.',duration:8,original:-8},
+  {id:'introduction',label:'Pendulums are predictable',action:'opening',caption:'A regular repeating rhythm.',duration:10,original:-18},
+  {id:'growth',label:'But now lets grow a second',action:'growth',caption:'Complexity appears',duration:8,original:-8},
   {id:'original',label:'Original pendulum',action:'run',caption:'Original pendulum.',duration:4,original:0},
   {id:'reveal-four',label:'Reveal three neighbours',action:'transition',caption:'Reveal three neighbours.',duration:4,original:4},
   {id:'hold-four',label:'Hold four',action:'hold',caption:'Hold four.',duration:1,original:8},

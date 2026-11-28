@@ -77,5 +77,5 @@ test('edited holds have their own heading/text beat without changing default cap
   assert.equal(scene.chapter.title,'Pause and look');assert.equal(scene.chapter.text,'Three neighbours.');
   const next=t.entries[5],after=storyFrame(next.start-t.gridOffset,false,t,next.original);
   assert.equal(after.chapter.title,points[5].heading);
-  assert.equal(compileTimeline(defaultTimeline).captions.length,19);
+  assert.equal(compileTimeline(defaultTimeline).captions.length,18);
 });

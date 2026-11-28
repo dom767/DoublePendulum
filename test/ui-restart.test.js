@@ -256,7 +256,7 @@ test('timeline UI updates cumulative totals, previews, pauses, replays and cance
   const duration=rows[0].children[2].children[1];duration.value='0';duration.listeners.input();
   assert.match(nodes.get('timeline-clock').textContent,/173.00 s/);
   duration.listeners.change();await tick(200);
-  assert.match(nodes.get('story-title').textContent,/Single-arm/);
+  assert.match(nodes.get('story-title').textContent,/Pendulums are predictable/);
   assert.equal(nodes.get('pause-label').textContent,'Play');
   nodes.get('timeline-play').listeners.click();await tick(300);await tick(400);
   nodes.get('timeline-play').listeners.click();assert.equal(nodes.get('pause-label').textContent,'Play');
@@ -296,5 +296,5 @@ test('story heading and text fields edit previews, import atomically, and reset'
   assert.equal(nodes.get('story-title').textContent,'Imported opening');
   assert.match(nodes.get('timeline-message').textContent,/heading/);
   nodes.get('timeline-defaults').listeners.click();await tick(600);
-  assert.equal(nodes.get('story-title').textContent,'Single-arm introduction');
+  assert.equal(nodes.get('story-title').textContent,'Pendulums are predictable');
 });
