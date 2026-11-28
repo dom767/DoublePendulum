@@ -150,3 +150,10 @@ Verification: all 19 Node tests pass, including source packaging; TypeScript and
 - Added bounded GPU preview reconstruction, point checkpoints, sequential event processing and cancellation/retirement of obsolete GPU work. Zero-duration events and closing-field evolution are explicit.
 - Verification: 54 Node tests pass, including JSON round trips/rejections, default/zero/short timings, cached backward seeks, stale readback cancellation, edited opening physics and full UI editor playback. TypeScript check and source/packaging tests pass. HTTP smoke checks use controller-claimed port 7101 because 7100 is occupied. Server stopped after verification.
 - Remaining human verification: real WebGPU numerical acceptance (`/checks/gpu.html`), playback/seeking smoothness, reduced-motion presentation and 360px/768px/desktop layouts. Browser launch was blocked by execution policy, so no real GPU or visual pass is claimed. No deployment.
+
+
+### Storyline wording editor
+
+- Added labelled Heading and multiline Text fields for every storypoint, including opening and hold points. Editing pauses playback; previews and playback use the edited wording while preserving default chapter fades. Blank fields are allowed and line breaks are displayed as entered.
+- JSON exports now use version 2 and include headings/text alongside durations. Imports validate all wording before replacing the story; version 1 timing-only files remain supported with default wording. Restore default story resets both timing and wording; edits remain tab-only.
+- Verification: Node tests cover wording round trips, old timing-file compatibility, invalid text rejection, independent hold captions, preview editing, import and reset. All 57 tests pass, along with TypeScript and whitespace checks. Real browser visual review remains a human check; no server or deployment was started.

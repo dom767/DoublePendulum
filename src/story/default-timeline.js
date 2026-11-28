@@ -20,7 +20,7 @@ export const chapters=[
   {at:151,number:'05',title:'The same rules, across a field',text:'Run the entire field together. Every colour represents current angles, not a proof of chaos or stability.'}
 ];
 
-/** Stable authored points. Durations are seconds; content and order are code-owned. */
+/** Stable authored points. Durations are seconds; order and actions are code-owned. */
 export const defaultTimeline=Object.freeze([
   {id:'introduction',label:'Single-arm introduction',action:'opening',caption:'A regular, repeating rhythm.',duration:10,original:-18},
   {id:'growth',label:'Grow the second arm',action:'growth',caption:'One more arm. A richer motion.',duration:8,original:-8},
@@ -56,4 +56,4 @@ export const defaultTimeline=Object.freeze([
   {id:'frame-field',label:'Frame 25,600',action:'transition',caption:'Frame 25,600.',duration:12,original:135},
   {id:'hold-frame-field',label:'Hold final framing',action:'hold',caption:'Hold final framing.',duration:4,original:147},
   {id:'run-field',label:'Run final field',action:'run',caption:'Run final field.',duration:14,original:151}
-].map(point=>Object.freeze({...point,caption:point.original<0?point.caption:(chapters.filter(c=>c.at<=point.original).at(-1)?.text??point.caption)})));
+].map(point=>Object.freeze({...point,heading:point.original<0?point.label:(chapters.filter(c=>c.at<=point.original).at(-1)?.title??point.label),caption:point.original<0?point.caption:(chapters.filter(c=>c.at<=point.original).at(-1)?.text??point.caption)})));

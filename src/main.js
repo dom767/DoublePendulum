@@ -79,6 +79,11 @@ const timelineUI=setupStoryTimeline({
   points:()=>timelinePoints,
   seek:index=>seekEditor(index),
   edit:(index,value,commit)=>{setPaused(true);timelinePlayer.clear();timelinePoints[index].duration=value;timeline=compileTimeline(timelinePoints);timelineUI.update(timeline,editorElapsed,index);if(commit)seekEditor(index);},
+  editText:(index,field,value,commit)=>{
+    setPaused(true);editorPlayAfter=false;timelinePoints[index][field]=value;timeline=compileTimeline(timelinePoints);
+    if(timelinePlayer.job)timelinePlayer.job.timeline=timeline;
+    if(commit&&(!editorActive||editorTarget!==index))seekEditor(index);
+  },
   play:()=>{if(!editorActive&&mode==='story')setPaused(!paused);else if(!editorActive)seekEditor(0,true);else if(timelinePlayer.job)editorPlayAfter=!editorPlayAfter;else setPaused(!paused);},
   replay:()=>seekEditor(0,!reducedMotion),
   defaults:()=>replaceTimings(defaultTimeline.map(point=>({...point}))),
@@ -125,7 +130,7 @@ async function advanceEditor(elapsed) {
   if(opening) {
     const visual={...p,l2:openingVisualLength(editorElapsed,p.l2,timeline.entries[0].duration,timeline.entries[1].duration)};
     view.draw(editorPreview.state,visual,false,false,false);
-    element('story-title').textContent=point.label;element('story-caption').textContent=point.caption;
+    element('story-title').textContent=point.heading;element('story-caption').textContent=point.caption;
     element('story-chapter').textContent='Opening';element('story-copy').style.opacity='1';
   } else {
     const scene=storyFrame(editorElapsed-timeline.gridOffset,reducedMotion,timeline,point.original);
@@ -330,7 +335,7 @@ element('shot').addEventListener('click',()=>{
 });
 function requestStory() {
   if(!backend||failed)return;
-  if(timelinePoints.some((p,i)=>p.duration!==defaultTimeline[i].duration)||!element('story-timeline').classList.contains('hidden')){seekEditor(0,!reducedMotion);return;}
+  if(timelinePoints.some((p,i)=>p.duration!==defaultTimeline[i].duration||p.heading!==defaultTimeline[i].heading||p.caption!==defaultTimeline[i].caption)||!element('story-timeline').classList.contains('hidden')){seekEditor(0,!reducedMotion);return;}
   if(mode==='story'){replayRequested=true;return;}
   if(mode==='grid'||mode==='field'){requestedMode='single';restart();}
   storyRequested=true;setPaused(reducedMotion);
@@ -346,7 +351,7 @@ function beginStory() {
   accumulator=0;stepPending=false;syncMode();
 }
 function paintStory() {
-  const scene=storyFrame(story.elapsed,reducedMotion);
+  const scene=storyFrame(story.elapsed,reducedMotion,timeline);
   const current=timeline.entries.filter(point=>point.start<=story.elapsed+timeline.gridOffset).length-1;
   timelineUI.update(timeline,story.elapsed+timeline.gridOffset,current);
   storyView.draw(states,p,scene,story.elapsed,story.trail,story.resetFrom);
@@ -369,7 +374,7 @@ async function advanceStory() {
     for(const [id,value] of [['length1',p.l1],['length2',p.l2],['mass1',p.m1],['mass2',p.m2]])input(id).value=String(value);
     input('colour-source').value='current';select(0);syncMode();return;
   }
-  const scene=storyFrame(story.elapsed,reducedMotion);
+  const scene=storyFrame(story.elapsed,reducedMotion,timeline);
   if(scene.stage!==story.stage) {
     const previous=ensemble,oldStates=states;
     ensemble=storyEnsemble(scene.size,singleInitial[0],singleInitial[1]);

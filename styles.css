@@ -12,8 +12,8 @@ p { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin: .3rem 
 aside { position: absolute; top: max(1rem, env(safe-area-inset-top)); left: max(1rem, env(safe-area-inset-left)); width: 17.5rem; max-height: calc(100% - 7rem); overflow: auto; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; display: flex; flex-direction: column; gap: .75rem; z-index: 2; }
 form { display: flex; flex-direction: column; gap: .7rem; }
 label { display: grid; gap: .35rem; color: var(--text-faint-on-raised); }
-input, select, button { font: .85rem var(--font-body); color: var(--text); }
-input, select { width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); padding: .4rem .5rem; accent-color: var(--accent-amber); }
+input, select, textarea, button { font: .85rem var(--font-body); color: var(--text); }
+input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); padding: .4rem .5rem; accent-color: var(--accent-amber); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .check { display: flex; align-items: center; text-transform: none; letter-spacing: 0; font: .8rem var(--font-body); }
 .check input { width: 18px; min-height: 18px; }
@@ -94,3 +94,6 @@ body.panel-open .story-mode #view-status { visibility: visible; }
 @media (max-width: 767.98px) {
   #story-timeline { left: .5rem; right: .5rem; width: auto; z-index: 8; }
 }
+
+#timeline-points textarea { resize: vertical; min-height: 6rem; }
+#story-title, #story-caption { white-space: pre-line; overflow-wrap: anywhere; }

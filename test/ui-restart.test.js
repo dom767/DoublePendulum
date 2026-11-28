@@ -273,3 +273,28 @@ test('timeline replay starts paused for reduced-motion users',async()=>{
   assert.equal(nodes.get('pause-label').textContent,'Play');
   assert.match(nodes.get('timeline-clock').textContent,/0.00 \/ 183.00/);
 });
+
+
+test('story heading and text fields edit previews, import atomically, and reset',async()=>{
+  const {nodes,tick}=await boot(true);
+  await tick(100);nodes.get('edit-story').listeners.click();
+  let row=nodes.get('timeline-points').children[0];
+  const heading=row.children[3].children[0],text=row.children[4].children[0];
+  heading.value='Our opening';heading.listeners.input();heading.listeners.change();await tick(200);
+  text.value='First line.\n<Literal text>';text.listeners.input();await tick(300);
+  assert.equal(nodes.get('story-title').textContent,'Our opening');
+  assert.equal(nodes.get('story-caption').textContent,'First line.\n<Literal text>');
+  assert.equal(nodes.get('pause-label').textContent,'Play');
+  // Import a v2 story through the real file handler; invalid text leaves the current story intact.
+  const {defaultTimeline}=await import('../src/story/default-timeline.js');
+  const data={version:2,points:defaultTimeline.map(p=>({id:p.id,duration:p.duration,heading:p.heading,caption:p.caption}))};
+  data.points[0].heading='Imported opening';
+  await nodes.get('timeline-import').listeners.change({target:{files:[{size:100,text:async()=>JSON.stringify(data)}],value:'story.json'}});await tick(400);
+  assert.equal(nodes.get('story-title').textContent,'Imported opening');
+  /** @type {any} */(data.points[0]).heading=42;
+  await nodes.get('timeline-import').listeners.change({target:{files:[{size:100,text:async()=>JSON.stringify(data)}],value:'bad.json'}});await tick(500);
+  assert.equal(nodes.get('story-title').textContent,'Imported opening');
+  assert.match(nodes.get('timeline-message').textContent,/heading/);
+  nodes.get('timeline-defaults').listeners.click();await tick(600);
+  assert.equal(nodes.get('story-title').textContent,'Single-arm introduction');
+});

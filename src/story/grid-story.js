@@ -14,14 +14,14 @@ export { chapters };
 /** Pure, seekable camera/caption timeline. @param {number} time @param {boolean} [reduced] */
 export function storyFrame(time,reduced=false,timeline=defaultCompiled,originalLimit=Infinity) {
   const {stages,duration,gridOffset}=timeline;
-  const authored=chapters.map(c=>({...c,at:timeline.mapTime(c.at)}));
+  const authored=timeline.captions;
   const t=Math.max(0,Math.min(duration-gridOffset,time));
   const stageIndex=stages.filter((s,i)=>t>=s.at&&[0,46,90,127][i]<=originalLimit).length-1,stage=stages[stageIndex],nextStage=stages[stageIndex+1];
   const from=stageIndex===0?1:stages[stageIndex-1].size;
   const zoomProgress=originalLimit<stage.originalZoom?0:progress(t,stage.zoomAt,stage.zoomEnd);
   const zoom=ease(zoomProgress);
   const cells=reduced?(t<stage.zoomAt||originalLimit<stage.originalZoom?from:stage.size):mix(from,stage.size,zoomProgress);
-  const chapter=authored.filter((c,i)=>t>=c.at&&chapters[i].at<=originalLimit).at(-1)??authored[0],next=authored[authored.indexOf(chapter)+1];
+  const chapter=authored.filter(c=>t>=c.at&&c.original<=originalLimit).at(-1)??authored[0],next=authored[authored.indexOf(chapter)+1];
   const opacity=Math.min(ease((t-chapter.at)/.9),next?ease((next.at-t)/.9):1);
   return {cells,size:stage.size,stage:stageIndex,previousSize:from,opening:reduced?Number(t>=stages[0].zoomAt&&originalLimit>=stages[0].originalZoom):stageIndex===0?zoom:1,
     newOpacity:reduced?Number(t>=stage.revealEnd):originalLimit<stage.originalReveal?0:ease(progress(t,stage.revealAt,stage.revealEnd)),

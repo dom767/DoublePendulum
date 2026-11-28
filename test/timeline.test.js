@@ -19,7 +19,7 @@ test('JSON round trips and invalid files never produce replacement timings',()=>
   const points=copy();points[3].duration=.01;points[4].duration=0;
   assert.deepEqual(importTimings(JSON.parse(exportTimings(points))),points);
   const data=()=>JSON.parse(exportTimings(points));
-  for(const mutate of [d=>d.version=2,d=>d.points.pop(),d=>d.points[0].id='unknown',d=>d.points[0].id=d.points[1].id,d=>d.points[0].duration=-1,d=>d.points[0].duration=Infinity,d=>d.points[0].duration='1',d=>d.points[0].duration=601]) {
+  for(const mutate of [d=>d.version=3,d=>d.points.pop(),d=>d.points[0].id='unknown',d=>d.points[0].id=d.points[1].id,d=>d.points[0].duration=-1,d=>d.points[0].duration=Infinity,d=>d.points[0].duration='1',d=>d.points[0].duration=601]) {
     const invalid=data();mutate(invalid);assert.throws(()=>importTimings(invalid));
   }
 });
@@ -58,4 +58,24 @@ test('rapid selections retire pending GPU work without stale preview commits',as
   const latest=gpu();player.seek(latest,timeline,[1,2],{l2:1},0,1);
   release(new Float32Array(8));assert.equal(await pending,null);assert.equal(old.destroyed,true);
   assert.equal((await finish(player)).target,0);
+});
+
+
+test('story wording round trips in v2 while v1 timing files retain default wording',()=>{
+  const points=copy();points[0].heading='A new beginning';points[4].heading='Hold this thought';points[4].caption='First line.\nSecond line: <plain text>.';points[5].heading='';points[5].caption='';
+  assert.deepEqual(importTimings(JSON.parse(exportTimings(points))),points);
+  const legacy={version:1,points:points.map(({id,duration})=>({id,duration}))};
+  assert.deepEqual(importTimings(legacy),copy());
+  for(const field of ['heading','caption'])for(const value of [undefined,null,42,'x'.repeat(field==='heading'?201:4001)]) {
+    const data=JSON.parse(exportTimings(points));data.points[0][field]=value;assert.throws(()=>importTimings(data));
+  }
+});
+test('edited holds have their own heading/text beat without changing default caption boundaries',()=>{
+  const points=copy();points[4].heading='Pause and look';points[4].caption='Three neighbours.';
+  const t=compileTimeline(points),point=t.entries[4];
+  const scene=storyFrame(point.start-t.gridOffset,false,t,point.original);
+  assert.equal(scene.chapter.title,'Pause and look');assert.equal(scene.chapter.text,'Three neighbours.');
+  const next=t.entries[5],after=storyFrame(next.start-t.gridOffset,false,t,next.original);
+  assert.equal(after.chapter.title,points[5].heading);
+  assert.equal(compileTimeline(defaultTimeline).captions.length,19);
 });
