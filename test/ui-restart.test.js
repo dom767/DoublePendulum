@@ -38,7 +38,7 @@ async function boot(supported=false,desktop=false,options={}) {
     async advanceMetricInPlace(count,p,metric,dt,offset){calls.push({kind:'inplace',count,p,metric,dt,offset});},
     async readColours(mode=0,target=1000){calls.push({kind:'colours',mode,target});return new Uint8ClampedArray(state.length);},
     async advanceVarying(count,paramsAt){return this.advance(count,paramsAt(0));}};
-  const location={origin:'http://127.0.0.1:7100',pathname:'/',search:'',hash:options.hash||''};
+  const location={origin:'http://127.0.0.1:8093',pathname:'/',search:'',hash:options.hash||''};
   const context=vm.createContext({console,Float32Array,Uint8ClampedArray,Uint32Array,Math,Number,Error,String,Array,Object,JSON,Date,URLSearchParams,setTimeout,clearTimeout,devicePixelRatio:1,
     location,history:{replaceState(_s,_t,url){const i=String(url).indexOf('#');location.hash=i>=0?String(url).slice(i):'';}},
     localStorage:{getItem:k=>storageMap.get(k)??null,setItem:(k,v)=>{storageMap.set(k,String(v));}},

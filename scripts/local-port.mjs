@@ -7,8 +7,8 @@
 import net from "node:net";
 import { spawn } from "node:child_process";
 
-/** Reserved default for this app (ports.md). Change when copying the template. */
-export const DEFAULT_PORT = 7100;
+/** Reserved default for this app (ports.md). */
+export const DEFAULT_PORT = 8093;
 
 /** @param {number} [port] */
 export function resolvePort(port) {

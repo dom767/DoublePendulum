@@ -5,8 +5,8 @@ rem serve.mjs is a dependency-free static server, so starting needs no network.
 setlocal
 cd /d "%~dp0"
 
-rem Change this to the app's reserved default port.
-if not defined PORT set PORT=7100
+rem Reserved default port for DoublePendulum (ports.md).
+if not defined PORT set PORT=8093
 
 where node >nul 2>nul
 if errorlevel 1 (

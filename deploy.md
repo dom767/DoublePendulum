@@ -54,17 +54,17 @@ without blocking deployment.
 ```powershell
 .\RunLocal.cmd
 .\DeployLocal.cmd
-# $env:PORT=7100; node actions\DeployLocal.mjs
+# $env:PORT=8093; node actions\DeployLocal.mjs
 # .\DeployProd.cmd   # humans / dashboard only
 ```
 
-`npm run export` runs Deploy Local. `PORT` defaults to 7100, matching
+`npm run export` runs Deploy Local. `PORT` defaults to 8093, matching
 `StartServer.cmd` / `scripts/local-port.mjs`. Stop an existing server before
 deploying locally.
 
 ## Smoke-test checklist
 
-Open `http://127.0.0.1:7100` (or `PORT`) after Deploy Local:
+Open `http://127.0.0.1:8093` (or `PORT`) after Deploy Local:
 
 - [ ] HTML asset URLs and global contain `0.0.C`, matching `build.json`
 - [ ] Packaged HTML references `/consent.js?v=0.0.C` (404 on localhost is expected)
