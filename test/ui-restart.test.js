@@ -11,10 +11,10 @@ async function boot(supported=false,desktop=false,options={}) {
     const classes=new Set((match[0].match(/class="([^"]*)"/)?.[1]??'').split(/\s+/).filter(Boolean));
     const children=[];
     const node={value:match[0].match(/\bvalue="([^"]*)"/)?.[1]??'',checked:match[0].includes('checked'),disabled:false,
-      textContent:'',style:{},width:0,height:0,clientWidth:1000,clientHeight:800,children,
+      textContent:'',attributes:{},style:{},width:0,height:0,clientWidth:1000,clientHeight:800,children,
       appendChild(child){children.push(child);return child;},
       classList:{toggle:(x,force)=>{if(force??!classes.has(x))classes.add(x);else classes.delete(x);},contains:x=>classes.has(x),add:x=>classes.add(x),remove:x=>classes.delete(x)},
-      addEventListener:(type,fn)=>{const previous=listeners[type];listeners[type]=e=>{previous?.(e);return fn(e);};},setAttribute(){},focus(){},reportValidity:()=>true,reset(){},
+      addEventListener:(type,fn)=>{const previous=listeners[type];listeners[type]=e=>{previous?.(e);return fn(e);};},setAttribute(name,value){this.attributes[name]=value;},focus(){},reportValidity:()=>true,reset(){},
       open:false,showModal(){this.open=true;},close(){this.open=false;listeners.close?.();},
       setPointerCapture(){},releasePointerCapture(){},hasPointerCapture:()=>false,
       getBoundingClientRect:()=>({left:0,top:0,width:1000,height:800}),
@@ -50,16 +50,17 @@ async function boot(supported=false,desktop=false,options={}) {
     getComputedStyle:()=>({getPropertyValue:()=> 'monospace'}),
     matchMedia:query=>({matches:query==='(min-width: 768px)'?desktop:query==='(prefers-reduced-motion: reduce)'&&!!options.reducedMotion,addEventListener(){}}),requestAnimationFrame:fn=>frames.push(fn)});
   const cache=new Map();
-  async function load(url) {
+  function load(url) {
     if(cache.has(url.href))return cache.get(url.href);
     if(supported&&url.pathname.endsWith('/gpu-backend.js')) {
       const mod=new vm.SyntheticModule(['GPUBackend'],function(){this.setExport('GPUBackend',{create:async()=>gpu});},{context,identifier:url.href});
       cache.set(url.href,mod);return mod;
     }
     const mod=new vm.SourceTextModule(readFileSync(url,'utf8'),{context,identifier:url.href});cache.set(url.href,mod);
-    await mod.link((specifier,parent)=>load(new URL(specifier,parent.identifier)));return mod;
+    return mod;
   }
-  const main=await load(new URL('../src/main.js',import.meta.url));await main.evaluate();
+  const main=load(new URL('../src/main.js',import.meta.url));
+  await main.link((specifier,parent)=>load(new URL(specifier,parent.identifier)));await main.evaluate();
   await new Promise(resolve=>setImmediate(resolve));
   return {nodes,calls,copied,location,async tick(now){const frame=frames.shift();assert.ok(frame,'Frame is scheduled');await frame(now);}};
 }
@@ -238,12 +239,17 @@ test('direct modes stay explicit and static computation completes while paused',
   nodes.get('grid-toggle').listeners.click();await tick(116);
   assert.equal(nodes.get('grid-label').textContent,'Grid');assert.match(nodes.get('view-status').textContent,/100 cells/);
   nodes.get('grid-toggle').listeners.click();await tick(132);assert.match(nodes.get('view-status').textContent,/100 cells/);
-  nodes.get('pause').listeners.click();nodes.get('field-run').value='map';nodes.get('field-toggle').listeners.click();
+  nodes.get('pause').listeners.click();nodes.get('fixed-map-toggle').listeners.click();
   for(let i=0;i<90;i++)await tick(148+i*16);
   assert.match(nodes.get('render-label').textContent,/Complete/);assert.equal(nodes.get('pause-label').textContent,'Play');
+  assert.equal(nodes.get('fixed-map-toggle').attributes['aria-pressed'],'true');
   const batches=calls.filter(c=>c.kind==='inplace');assert.ok(batches.length>0);
   const completed=calls.length;await tick(2000);assert.equal(calls.length,completed,'Completed static pixels never advance again');
-  nodes.get('single-toggle').listeners.click();await tick(2016);assert.equal(nodes.get('opening').value,'fixed');
+  nodes.get('field-toggle').listeners.click();await tick(2016);
+  assert.equal(nodes.get('field-run').value,'animate');
+  assert.equal(nodes.get('fixed-map-toggle').attributes['aria-pressed'],'false');
+  assert.equal(nodes.get('field-toggle').attributes['aria-pressed'],'true');
+  nodes.get('single-toggle').listeners.click();await tick(2032);assert.equal(nodes.get('opening').value,'fixed');
 });
 
 

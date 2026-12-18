@@ -26,7 +26,7 @@ Settings apply to this tab only and are not persisted. Angles, lengths, masses a
 
 ## Explorer controls
 
-The bottom bar is **Settings | Full | Shot | Play/Pause | Single | Grid | Map**. Mode labels stay fixed and highlight the selection. Restart and single-step are in Settings. Shot downloads the canvas as a local PNG; it does not upload it.
+The bottom bar is **Settings | Full | Shot | Play/Pause | Single | Grid | Map | Fixed Map**. Mode labels stay fixed and highlight the selection. Restart and single-step are in Settings. Shot downloads the canvas as a local PNG; it does not upload it.
 
 Single opens with both rods at fixed lengths. Drag either node with a mouse or touch to pause and edit the pose. The first node rotates about the pivot and carries the second node while preserving its absolute angle; the second rotates about the first. Rod lengths remain fixed. Editing clears velocities, trails and elapsed time; release leaves playback paused until Play. Numeric angle inputs provide the keyboard alternative. The optional growing opening remains a separate Settings choice.
 
@@ -46,12 +46,14 @@ Tap a cell to inspect its enlarged pendulum, initial conditions, current angles,
 
 Use **Map** in the bottom navigation for a full-canvas experiment: **one simulation per CSS pixel** of the view, edge to edge. Resolution is taken from the canvas on **Apply and restart** (and again when pan/zoom resamples). The status line reports the true simulation width×height; resizing automatically resamples to match. Fixed lengths only. Cap is 8.3M simulations.
 
-Two map modes (Settings > Map mode):
+**Map** opens the animated pixel field. **Fixed Map** opens a pannable, zoomable map with exactly 1,000 integration steps per pixel. Both share the angle domain and physical settings. Wheel or pinch to zoom and drag to pan; every new view is resampled and recomputed. The timestep remains configurable in Settings (default 1/480 s, giving about 2.083 simulated seconds). These choices apply to this tab only; Restore defaults keeps the selected mode and resets its settings. The fixed iteration count defines Fixed Map, so it needs no additional preference.
+
+Two map modes (also available in Settings > Map mode):
 
 | Run | Behaviour |
 |---|---|
 | **Animate** | Every pixel keeps integrating on the GPU. Colours are current angles. Pending steps are never dropped; the status reports catching up when the frame budget is exceeded. |
-| **Static** | Cancellable progressive tiled runner: every pixel starts from its sampled initial angles and receives **exactly 1,000 steps** at timestep **Δt** (physical duration **T = N·Δt**). Defaults to `N = 1000`, `Δt = 1/480 s` (`T ≈ 2.083 s`). |
+| **Fixed Map** | Cancellable progressive tiled runner: every pixel starts from its sampled initial angles and receives **exactly 1,000 steps** at timestep **Δt** (physical duration **T = N·Δt**). Defaults to `N = 1000`, `Δt = 1/480 s` (`T ≈ 2.083 s`). |
 
 **Map controls, metrics and previews:**
 

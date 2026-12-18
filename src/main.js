@@ -266,7 +266,7 @@ form.addEventListener('submit',e=>{e.preventDefault();restart();});
 element('defaults').addEventListener('click',()=>{
   timelinePoints=defaultTimeline.map(point=>({...point}));timeline=compileTimeline(timelinePoints);timelineUI.render(timeline);
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
-  input('colour-source').value='current';input('field-run').value='animate';
+  input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);
   input('map-dt').value='480';input('map-preview').checked=true;
   element('share-status').textContent=''; element('bookmark-status').textContent='';
@@ -313,7 +313,8 @@ function syncMode() {
   for(const id of ['field-controls','field-display'])element(id).classList.toggle('hidden',!isField);
   setGridEnabled(isGrid); setFieldEnabled(isField);
   element('grid-toggle').setAttribute('aria-pressed',String(isGrid));
-  element('field-toggle').setAttribute('aria-pressed',String(isField));
+  element('field-toggle').setAttribute('aria-pressed',String(isField&&fieldRun==='animate'));
+  element('fixed-map-toggle').setAttribute('aria-pressed',String(isField&&fieldRun==='map'));
   element('single-toggle').setAttribute('aria-pressed',String(mode==='single'));
   element('grid-label').textContent='Grid';
   element('field-label').textContent='Map';
@@ -323,10 +324,11 @@ function syncMode() {
   if(isField) { updateFieldResolutionText(); updateFieldLegend(); updateProbeUI(); }
   renderStatus.classList.toggle('hidden',!(isField&&fieldRun==='map'));
 }
-for(const [id,next] of [['single-toggle','single'],['grid-toggle','grid'],['field-toggle','field']]) {
+for(const [id,next] of [['single-toggle','single'],['grid-toggle','grid'],['field-toggle','field'],['fixed-map-toggle','field']]) {
   element(id).addEventListener('click',()=>{
     element('story-timeline').classList.add('hidden');cancelEditor();story=null;storyRequested=false;replayRequested=false;exploreRequested=false;
     if(mode==='story')mode='single';
+    if(next==='field')input('field-run').value=id==='fixed-map-toggle'?'map':'animate';
     requestedMode=next;if(next==='single')input('opening').value='fixed';restart();
   });
 }
@@ -442,7 +444,7 @@ element('replay-cell').addEventListener('click',()=>{
 element('field-replay-point').addEventListener('click',()=>{
   if(!fieldProbe) return;
   replayAnglesInSingle(fieldProbe.theta1,fieldProbe.theta2);
-  element('field-toggle').focus();
+  element(fieldRun==='map'?'fixed-map-toggle':'field-toggle').focus();
 });
 function drawInspection(sample) {
   if(!inspector.open||mode!=='grid')return;
