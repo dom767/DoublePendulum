@@ -109,12 +109,7 @@ export class FieldView {
     ctx.restore();
     const style=getComputedStyle(c);
     const amber=style.getPropertyValue('--accent-amber')||'#f2a544';
-    const text=style.getPropertyValue('--text')||'#f6efe2';
-    const muted=style.getPropertyValue('--text-muted')||'#b3a68e';
-    const raised=style.getPropertyValue('--bg-raised')||'#262019';
     const bg=style.getPropertyValue('--bg')||'#1c1812';
-    const displayFont=style.getPropertyValue('--font-display')||'sans-serif';
-    const monoFont=style.getPropertyValue('--font-mono')||'monospace';
     if(options.probe&&!dx&&!dy) {
       const px=options.probe.u*w, py=options.probe.v*h;
       ctx.save();
@@ -132,28 +127,5 @@ export class FieldView {
       ctx.strokeRect(2,2,Math.max(0,w-4),Math.max(0,h-4));
       ctx.restore();
     }
-    const cardW=Math.min(460,w-24), cardH=options.detailLine?82:64;
-    ctx.fillStyle=raised;ctx.globalAlpha=.88;
-    ctx.fillRect(12,12,cardW,cardH);ctx.globalAlpha=1;
-    if(options.isPreview) {
-      ctx.strokeStyle=amber;ctx.lineWidth=1;
-      ctx.strokeRect(12.5,12.5,cardW-1,cardH-1);
-    }
-    let titleX=20;
-    if(options.isPreview) {
-      const badge=options.previewBadge||'PREVIEW';
-      ctx.font='600 10px '+monoFont;
-      const bw=Math.min(130,(ctx.measureText?.(badge)?.width??badge.length*7)+12);
-      ctx.fillStyle=amber;ctx.fillRect(20,21,bw,17);
-      ctx.fillStyle=bg;ctx.textAlign='left';ctx.fillText(badge,26,33);
-      titleX=20+bw+8;
-    }
-    ctx.fillStyle=text;ctx.font='600 13px '+displayFont;
-    ctx.textAlign='left';ctx.fillText(caption,titleX,34);
-    ctx.fillStyle=muted;ctx.font='11px '+monoFont;
-    const format=v=>`${Number(v.toFixed(4))}°`;
-    ctx.fillText(`θ₁ ${format(domain.center1-domain.span1/2)} … ${format(domain.center1+domain.span1/2)}`,20,52);
-    ctx.fillText(`θ₂ ${format(domain.center2-domain.span2/2)} … ${format(domain.center2+domain.span2/2)}`,20,66);
-    if(options.detailLine) ctx.fillText(options.detailLine,20,82);
   }
 }
