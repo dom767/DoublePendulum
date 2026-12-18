@@ -577,7 +577,8 @@ function choosePoint(x,y) {
     element('settings').classList.add('hidden');element('nav-scrim').classList.add('hidden');
     element('settings-toggle').setAttribute('aria-pressed','false');document.body.classList.toggle('panel-open',false);
   }
-  pointInspector.open(backend,theta1,theta2,p);setPaused(reducedMotion);
+  pointInspector.open(backend,theta1,theta2,p,fieldRun==='map'?{dt:1/mapDtDenom,limit:mapSteps}:{});
+  if(fieldRun==='map')setPaused(reducedMotion);
 }
 let queuedDomain=null,poseVersion=0,poseReset=false;
 const mapGestures=setupMapGestures(canvas,{
@@ -651,7 +652,7 @@ async function frame(now) {
   requestAnimationFrame(frame);
   const elapsed=last?(now-last)/1000:0;last=now;
   if(!paused && !document.hidden) accumulator+=elapsed*number('speed');
-  pointInspector.tick(elapsed,paused||document.hidden,number('speed'));
+  if(!document.hidden&&fieldRun==='map')pointInspector.tick(elapsed,paused,number('speed'));
   if(mode==='story'&&!editorActive) {
     if(!paused&&!document.hidden)story.elapsed=Math.min(STORY_DURATION,story.elapsed+Math.min(.1,elapsed));
     if(storyFrame(story.elapsed,reducedMotion).stage===story.stage)try {paintStory();}catch(error){fail(error);return;}
@@ -713,6 +714,7 @@ async function frame(now) {
         const count=stepPending?1:paused?0:Math.min(32,Math.floor(accumulator/DT));
         if(stepPending) stepPending=false;else if(!paused) accumulator-=count*DT;
         if(count>0){await backend.advanceInPlace(count,p);steps+=count;time=steps*DT;}
+        if(!document.hidden)pointInspector.tick(elapsed,paused,number('speed'),steps);
         if(count>0||!fieldColours) fieldColours=await backend.readColours(0,1000);
         if(resetPending)return;
         if(!panMoved) paintField();
