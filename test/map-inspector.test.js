@@ -4,7 +4,7 @@ import { MapInspector } from '../src/ui/map-inspector.js';
 
 function preview(options={}) {
   const calls=[];
-  const ui=/** @type {any} */({panel:{addEventListener(){},classList:{add(){},remove(){}}},canvas:{getContext:()=>({})},angles:{},clock:{},onError:error=>{throw error;}});
+  const ui=/** @type {any} */({panel:{addEventListener(){},classList:{add(){},remove(){}}},canvas:{getContext:()=>({})},angles:{},clock:{},stepCount:{},onError:error=>{throw error;}});
   const inspector=new MapInspector(ui);
   inspector.view.draw=()=>{};
   let steps=0;
@@ -22,7 +22,8 @@ test('fixed preview keeps running and freezes an exact 2000-step ghost',async()=
   const frozen=inspector.ghost.slice();
   await inspector.tick(1,false,1);
   assert.deepEqual(inspector.ghost,frozen);
-  assert.match(ui.clock.textContent,/Ghost frozen at 2000 steps/);
+  assert.equal(ui.clock.textContent,`t = ${(inspector.steps/240).toFixed(3)} s`);
+  assert.equal(ui.stepCount.textContent,`${inspector.steps} steps`);
   inspector.restart();
   assert.equal(inspector.ghost,null);
   await inspector.tick(1,true,1);
@@ -45,7 +46,7 @@ test('live preview catches up while paused and follows completed map steps witho
   const {inspector,ui}=preview();
   await inspector.tick(0,true,1,1300);
   assert.equal(inspector.steps,512);
-  assert.match(ui.clock.textContent,/catching up/);
+  assert.equal(ui.stepCount.textContent,'512 steps');
   await inspector.tick(0,true,1,1300);
   await inspector.tick(0,true,1,1300);
   assert.equal(inspector.steps,1300);
@@ -65,7 +66,8 @@ test('outside point previews remain at zero angles without allocating or advanci
   await inspector.tick(100,false,1);
   assert.deepEqual(Array.from(inspector.states),[0,0,0,0]);
   assert.equal(calls.length,0);assert.equal(inspector.steps,0);
-  assert.match(ui.clock.textContent,/Outside map bounds/);
+  assert.equal(ui.clock.textContent,'t = 0.000 s');
+  assert.equal(ui.stepCount.textContent,'0 steps');
   inspector.restart();await inspector.tick(100,false,1,5000);
   assert.equal(inspector.steps,0);assert.equal(inspector.ghost,null);
 });

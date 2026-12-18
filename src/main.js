@@ -565,7 +565,7 @@ element('copy-share-link').addEventListener('click',async()=>{
 });
 const pointInspector=new MapInspector({panel:element('map-inspector'),
   canvas:/** @type {HTMLCanvasElement} */(element('map-point-view')),
-  angles:element('map-point-angles'),clock:element('map-point-time'),onError:fail});
+  angles:element('map-point-angles'),clock:element('map-point-time'),stepCount:element('map-point-steps'),onError:fail});
 element('map-point-close').addEventListener('click',()=>{pointInspector.close();canvas.focus();});
 element('map-point-restart').addEventListener('click',()=>pointInspector.restart());
 element('map-point-single').addEventListener('click',()=>{

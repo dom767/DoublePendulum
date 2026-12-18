@@ -47,7 +47,7 @@ test('replacing a point during readback discards stale state and releases retire
   /** @type {(value:Float32Array)=>void} */
   let resolveRead=(_value)=>{};
   const source={fork(){const gpu={destroyed:false,resetStates(){},advance(){return new Promise(resolve=>{resolveRead=resolve;});},destroy(){this.destroyed=true;}};backends.push(gpu);return gpu;}};
-  const inspector=new MapInspector({panel:/** @type {any} */(node),canvas:/** @type {any} */(canvas),angles:/** @type {any} */({...node}),clock:/** @type {any} */({...node}),onError:error=>{throw error;}});
+  const inspector=new MapInspector({panel:/** @type {any} */(node),canvas:/** @type {any} */(canvas),angles:/** @type {any} */({...node}),clock:/** @type {any} */({...node}),stepCount:/** @type {any} */({...node}),onError:error=>{throw error;}});
   try {
     inspector.open(source,1,2,{l1:1,l2:1,m1:1,m2:1});const work=inspector.tick(.1,false,1);
     inspector.open(source,3,2.5,{l1:1,l2:1,m1:1,m2:1});

@@ -96,3 +96,6 @@ body.panel-open .story-mode #view-status { visibility: visible; }
 
 #timeline-points textarea { resize: vertical; min-height: 6rem; }
 #story-title, #story-caption { white-space: pre-line; overflow-wrap: anywhere; }
+
+.map-point-stats { display: flex; justify-content: space-between; gap: .75rem; }
+#map-point-steps { text-align: right; }
