@@ -69,6 +69,9 @@ test('all stages run, exact neighbours replay 1000 steps, and every map receives
     if(call.kind==='inplace')current+=call.count;
   }
   mapRuns.push(current);assert.equal(mapRuns.length,6);assert.ok(mapRuns.slice(1).every(n=>n===1000));
+  const movingRuns=calls.filter(c=>c.gpu===forks[3]&&c.kind==='inplace');
+  assert.equal(movingRuns.length,4*61,'Each camera move computes every intermediate map');
+  assert.ok(movingRuns.every(call=>call.count===1000&&call.dt===1/120));
   assert.equal(mapRuns[0],5/DT,'The live pixel field runs for all five simulation seconds');
   const gridRuns=[];let gridRun=null;
   for(const call of calls.filter(c=>c.gpu===forks[0])) {

@@ -177,3 +177,12 @@ Kept the approved 15 headings, subtitles and 120-second beat boundaries. Added t
 Regression checks cover these phase boundaries, five full seconds of live pixel simulation, sixteen seconds of the original nearby comparison, matched replay step counts, all-nine morph poses and same-frame caption changes. Existing pause, autoplay cancellation, timeline editing and map handoff checks remain in place. GPU preparation still explicitly extends wall-clock viewing time on slow hardware.
 
 Verification for this revision: all 82 tests pass via explicit test-file discovery, TypeScript and packaging pass, and real headless Chrome/WebGPU playback completes at 800-by-640 with the revised morph, static-map fade, fixed-scale pan and complete interactive-map handoff. Real-time recording performance remains unmeasured.
+
+
+## Map rendering during story camera movement - 2026-12-18
+
+Replaced the stretched/faded snapshot used for the four closing camera moves with GPU-computed intermediate maps. Each two-second path prepares 61 bounded previews (longest side 160 pixels), using current map defaults for both integration count and timestep. Camera positions interpolate centres and logarithmic spans; the final pan retains its fixed span. Playback blends adjacent cached images and hands off to the existing full-resolution destination map. Preparation holds the story clock; preview status, reduced-motion cuts, resize rebuilding and cancellation remain explicit.
+
+Regression tests verify actual resampling of intermediate domains, exact integration settings, independent colour readbacks, bounded cache resolution, fixed-scale pans, stale frame cancellation and all four moves in complete story playback.
+
+Verification: all 95 tests, type checking and packaging pass. A real headless Chrome/WebGPU run at 800-by-640 completed all four camera moves and the final interactive-map handoff. Canvas samples changed at multiple points within each pan, and screenshots confirmed that intermediate regions render across the viewport. Motion-preview playback does no simulation work after preparation; real-time recording performance on other devices remains unmeasured.

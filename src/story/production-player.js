@@ -5,6 +5,7 @@ import { StoryGridView } from '../views/story-grid.js';
 import { SingleView } from '../views/single.js';
 import { FieldView } from '../views/field.js';
 import { ProgressiveMap } from '../maps/progressive-map.js';
+import { MapMotion } from './map-motion.js';
 import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS } from '../maps/metrics.js';
 import { compileProduction, productionFrame, productionPoints, productionCue, islandLocations } from './production-timeline.js';
 
@@ -17,6 +18,7 @@ export class ProductionPlayer {
   constructor(source,canvas,p,reduced=false) {
     this.source=source;this.canvas=canvas;this.p={...p};this.reduced=reduced;
     this.gpu=source.fork();this.mapGPU=source.fork();this.previewGPU=source.fork();
+    this.motionGPU=source.fork();this.motion=new MapMotion();this.motionField=new FieldView(canvas);
     this.timeline=compileProduction();this.elapsed=0;this.index=-1;this.steps=0;this.previewSteps=0;
     this.accumulator=0;this.active=true;this.busy=false;this.seekTarget=null;this.ready=false;
     this.single=new SingleView(canvas);this.grid=new StoryGridView(canvas);this.field=new FieldView(canvas);
@@ -28,15 +30,15 @@ export class ProductionPlayer {
     this.previews=Array.from({length:4},()=>{const canvas=document.createElement('canvas');return {canvas,view:new SingleView(canvas,true)};});
   }
   dispose() {
-    this.active=false;this.mapGeneration++;this.mapJob.cancel();
+    this.active=false;this.mapGeneration++;this.mapJob.cancel();this.motion.cancel();
     if(!this.busy)this.release();
   }
-  release(){this.gpu.destroy();this.mapGPU.destroy();this.previewGPU.destroy();}
+  release(){this.gpu.destroy();this.mapGPU.destroy();this.previewGPU.destroy();this.motionGPU.destroy();}
   setTimeline(points){this.timeline=compileProduction(points);}
   seek(index) {
     // Reconstruct sequentially rather than substituting independently sampled poses.
     this.seekTarget=this.timeline.entries[index].start;this.elapsed=0;this.index=-1;this.ready=false;
-    this.accumulator=0;this.steps=0;this.mapGeneration++;this.mapJob.cancel();this.field.clear();this.mapPreparing=false;
+    this.accumulator=0;this.steps=0;this.mapGeneration++;this.mapJob.cancel();this.motion.cancel();this.field.clear();this.mapPreparing=false;
   }
   capture(target) {target.width=this.canvas.width;target.height=this.canvas.height;target.getContext('2d')?.drawImage(this.canvas,0,0);}
   overlay(target,alpha) {
@@ -74,6 +76,10 @@ export class ProductionPlayer {
     });
     this.mapPreparing=!this.mapJob.complete;
   }
+  prepareMotion() {
+    if(this.reduced)return;
+    this.motion.begin({width:this.mapWidth,height:this.mapHeight,p:this.p,steps:DEFAULT_MAP_STEPS,dtDenom:DEFAULT_MAP_DT_DENOM,metric:'final-angle'},this.previousDomain,this.domain);
+  }
   selectNeighbours() {
     const row=Math.floor(this.mapHeight/2),col=Math.floor(this.mapWidth/2);
     this.previewInitial=new Float32Array(16);this.pixelMarkers=[];
@@ -97,9 +103,9 @@ export class ProductionPlayer {
       case 'pixels':this.capture(this.snapshot);this.startMap(fullDomain,true);break;
       case 'island-one':case 'island-two':case 'island-three':case 'island-four': {
         this.capture(this.mapSnapshot);this.previousDomain={...this.domain};
-        this.startMap(islandLocations[frame.index-9]);this.selectNeighbours();break;
+        this.startMap(islandLocations[frame.index-9]);this.prepareMotion();this.selectNeighbours();break;
       }
-      case 'chaos':this.capture(this.mapSnapshot);this.size=3;this.previousSize=3;this.initial=this.nineInitial??createEnsemble(3,{center1:110,center2:100,span1:.02,span2:.02}).initial;this.states=this.initial.slice();this.gpu.resetStates(this.states);break;
+      case 'chaos':this.motion.cancel();this.capture(this.mapSnapshot);this.size=3;this.previousSize=3;this.initial=this.nineInitial??createEnsemble(3,{center1:110,center2:100,span1:.02,span2:.02}).initial;this.states=this.initial.slice();this.gpu.resetStates(this.states);break;
       case 'explore':this.capture(this.snapshot);break;
     }
   }
@@ -112,12 +118,15 @@ export class ProductionPlayer {
       if(frame.index!==this.index)this.enter(frame);
       if(frame.index>=8&&frame.index<=12) {
         const dimensions=this.dimensions();
-        if(dimensions.width!==this.mapWidth||dimensions.height!==this.mapHeight){this.startMap(this.domain,this.mapLive);if(frame.index>=9)this.selectNeighbours();}
+        if(dimensions.width!==this.mapWidth||dimensions.height!==this.mapHeight){this.startMap(this.domain,this.mapLive);if(frame.index>=9){this.prepareMotion();this.selectNeighbours();}}
       }
       const seeking=this.seekTarget!==null;
       const delta=Math.min(Math.max(0,frame.point.end-this.elapsed),seeking?Math.min(.1,Math.max(0,this.seekTarget-this.elapsed)):paused?0:Math.min(.1,elapsed));
       if(this.mapPreparing)await this.pumpMap();
       if(!this.active)return null;
+      if(this.motion.spec&&!this.motion.complete)await this.motion.pump(this.motionGPU);
+      if(!this.active)return null;
+      const motionPreparing=!!this.motion.spec&&!this.motion.complete;
       const id=frame.point.id,local=frame.local,cue=productionCue(id,local);
       const endLocal=frame.point.duration?Math.min(productionPoints[frame.index].duration,local+delta/frame.point.duration*productionPoints[frame.index].duration):productionPoints[frame.index].duration;
       if(cue.running) {
@@ -145,7 +154,7 @@ export class ProductionPlayer {
         } else if(this.mapLive){this.capture(this.mapSnapshot);this.startMap(fullDomain);}
       }
       const neighbourTarget=productionCue(id,endLocal).neighbourTarget;
-      if(frame.index>=9&&frame.index<=12&&!this.mapPreparing) {
+      if(frame.index>=9&&frame.index<=12&&!this.mapPreparing&&!motionPreparing) {
         const target=neighbourTarget;
         const count=Math.min(64,Math.max(0,target-this.previewSteps));
         if(count){this.previewStates=await this.previewGPU.advance(count,this.p,1/DEFAULT_MAP_DT_DENOM);this.previewSteps+=count;}
@@ -155,15 +164,15 @@ export class ProductionPlayer {
       const mapBehind=id==='pixels'&&local<8&&this.mapSteps<mapTarget;
       const comparisonBehind=id==='chaos'&&this.steps<comparisonTarget;
       let displayed=frame;
-      if(!this.mapPreparing&&!previewBehind&&!mapBehind&&!comparisonBehind&&this.accumulator<DT) {
+      if(!this.mapPreparing&&!motionPreparing&&!previewBehind&&!mapBehind&&!comparisonBehind&&this.accumulator<DT) {
         this.elapsed=Math.min(frame.point.end,this.elapsed+delta);
         if(frame.point.end-this.elapsed<1e-9)this.elapsed=frame.point.end;
         displayed=productionFrame(this.timeline,this.elapsed,this.index);this.draw(displayed);
         // Zero-duration points still execute their actions, in order.
         if(this.elapsed>=frame.point.end&&frame.index<this.timeline.entries.length-1){const next=this.timeline.entries[frame.index+1];displayed={...productionFrame(this.timeline,next.start,frame.index+1),point:next};this.enter(displayed);this.draw(displayed);}
       } else this.draw(frame);
-      if(seeking&&this.elapsed>=this.seekTarget&&!this.mapPreparing){this.seekTarget=null;this.ready=true;}
-      return {...displayed,elapsed:this.elapsed,preparing:this.mapPreparing||this.seekTarget!==null};
+      if(seeking&&this.elapsed>=this.seekTarget&&!this.mapPreparing&&!motionPreparing){this.seekTarget=null;this.ready=true;}
+      return {...displayed,elapsed:this.elapsed,moving:displayed.index>=9&&displayed.index<=12&&displayed.local<2&&!this.reduced,preparing:this.mapPreparing||!!this.motion.spec&&!this.motion.complete||this.seekTarget!==null};
     } finally {this.busy=false;if(!this.active)this.release();}
   }
   draw(frame) {
@@ -184,22 +193,16 @@ export class ProductionPlayer {
       const ctx=this.canvas.getContext('2d');ctx?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);
       this.overlay(this.mapSnapshot,1);return;
     }
+    if(index>=9&&index<=12&&local<2&&!this.reduced) {
+      if(this.motion.complete)this.motion.draw(this.motionField,local/2);
+      else {this.canvas.getContext('2d')?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);this.overlay(this.mapSnapshot,1);}
+      return;
+    }
     this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · ${DEFAULT_MAP_STEPS} steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
     if(id==='pixels') {
       if(local<8||this.mapLive)this.overlay(this.snapshot,this.reduced?0:1-ease(local/3));
       else this.overlay(this.mapSnapshot,this.mapPreparing?1:this.reduced?0:1-ease(cue.staticBlend));
       return;
-    }
-    if(local<2&&!this.reduced) {
-      // Transform the last completed map into the next domain before revealing the recomputed pixels.
-      const ctx=this.canvas.getContext('2d'),w=this.canvas.clientWidth,h=this.canvas.clientHeight,u=ease(local/2);
-      if(ctx&&this.mapSnapshot.width) {
-        const span1=this.previousDomain.span1+(this.domain.span1-this.previousDomain.span1)*u,span2=this.previousDomain.span2+(this.domain.span2-this.previousDomain.span2)*u;
-        const sx=this.previousDomain.span1/span1,sy=this.previousDomain.span2/span2;
-        const x=w*(1-sx)/2+(this.previousDomain.center1-this.domain.center1)*u/span1*w;
-        const y=h*(1-sy)/2-(this.previousDomain.center2-this.domain.center2)*u/span2*h;
-        ctx.save();ctx.globalAlpha=1-u;ctx.drawImage(this.mapSnapshot,x,y,w*sx,h*sy);ctx.restore();
-      }
     }
     if(this.mapPreparing||local<2)return;
     this.drawNeighbours();

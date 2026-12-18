@@ -605,7 +605,7 @@ async function frame(now) {
         element('leave-story').textContent='Explore map';
         element('app').classList.toggle('production-ending',result.point.id==='explore');
         timelineUI.update(active.timeline,result.elapsed,result.index,result.preparing);
-        status.textContent=result.preparing?'WebGPU · preparing full-resolution map / replay':'WebGPU · guided story'+(paused?' · paused':'');
+        status.textContent=result.preparing?'WebGPU · preparing map motion / replay':result.moving?'WebGPU · map motion preview'+(paused?' · paused':''):'WebGPU · guided story'+(paused?' · paused':'');
         if(active.elapsed>=active.timeline.duration)finishProduction();
         return;
       }
