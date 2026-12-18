@@ -71,7 +71,7 @@ body.panel-open .story-mode #view-status { visibility: visible; }
   body.panel-open #view-status { visibility: hidden; }
 }
 
-#map-inspector { background: color-mix(in srgb, var(--bg-raised) 90%, transparent); backdrop-filter: blur(12px); left: auto; right: max(1rem, env(safe-area-inset-right)); width: 20rem; z-index: 3; }
+#map-inspector { background: color-mix(in srgb, var(--bg-raised) 50%, transparent); backdrop-filter: blur(12px); left: auto; right: max(1rem, env(safe-area-inset-right)); width: 20rem; z-index: 3; }
 #map-point-view { display: block; width: 100%; height: auto; aspect-ratio: 1; flex-shrink: 0; }
 .field-mode #view { cursor: grab; }
 #view.is-panning { cursor: grabbing; }

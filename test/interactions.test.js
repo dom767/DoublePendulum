@@ -56,3 +56,32 @@ test('replacing a point during readback discards stale state and releases retire
     await inspector.tick(0,true,1);assert.equal(inspector.states[1],2.5);inspector.close();assert.equal(backends[1].destroyed,true);
   } finally {globalThis.devicePixelRatio=previous;}
 });
+
+
+test('preview reach rings match rod lengths and both bob trails fade over 2000 samples',()=>{
+  const previous=globalThis.devicePixelRatio;globalThis.devicePixelRatio=1;
+  const arcs=[],strokes=[];
+  const ctx=/** @type {any} */(new Proxy({globalAlpha:1,lineWidth:1,strokeStyle:'',
+    arc(...args){arcs.push(args);},stroke(){strokes.push({alpha:this.globalAlpha,width:this.lineWidth});}
+  },{get:(target,key)=>key in target?target[key]:()=>{}}));
+  const canvas=/** @type {any} */({clientWidth:300,clientHeight:300,getContext:()=>ctx});
+  try {
+    const view=new SingleView(canvas,true),p={l1:.8,l2:1.3,m1:1,m2:1};
+    const state=new Float32Array([.5,1,0,0]);
+    view.draw(state,p,false,false,true);
+    const geometry=SingleView.geometry(300,300,p);
+    assert.equal(arcs[0][2],p.l1*geometry.scale);
+    assert.equal(arcs[1][2],(p.l1+p.l2)*geometry.scale);
+    assert.deepEqual(view.bobPaths[0][0],[p.l1*Math.sin(state[0]),p.l1*Math.cos(state[0])]);
+    assert.notDeepEqual(view.bobPaths[0][0],view.bobPaths[1][0]);
+    for(let i=0;i<2005;i++){view.draw(state,p,false,false,true);arcs.length=0;strokes.length=0;}
+    assert.deepEqual(view.bobPaths.map(path=>path.length),[2000,2000]);
+    view.draw(state,p,true,false,false,new Float32Array([1,2,0,0]));
+    assert.deepEqual(view.bobPaths.map(path=>path.length),[2000,2000],'Paused redraw and ghost add no trail samples');
+    const trails=strokes.filter(stroke=>stroke.width===1.5);
+    assert.equal(trails.length,64);
+    assert.ok(trails[0].alpha<trails[31].alpha,'Older trail points are fainter');
+    assert.equal(ctx.globalAlpha,1);
+    view.clear();assert.deepEqual(view.bobPaths,[[],[]]);
+  } finally {globalThis.devicePixelRatio=previous;}
+});
