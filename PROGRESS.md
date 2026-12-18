@@ -157,3 +157,14 @@ Verification: all 19 Node tests pass, including source packaging; TypeScript and
 - Added labelled Heading and multiline Text fields for every storypoint, including opening and hold points. Editing pauses playback; previews and playback use the edited wording while preserving default chapter fades. Blank fields are allowed and line breaks are displayed as entered.
 - JSON exports now use version 2 and include headings/text alongside durations. Imports validate all wording before replacing the story; version 1 timing-only files remain supported with default wording. Restore default story resets both timing and wording; edits remain tab-only.
 - Verification: Node tests cover wording round trips, old timing-file compatibility, invalid text rejection, independent hold captions, preview editing, import and reset. All 57 tests pass, along with TypeScript and whitespace checks. Real browser visual review remains a human check; no server or deployment was started.
+
+
+## Two-minute autoplay opening - 2026-12-18
+
+The 120-second production timeline supersedes the previous 183-second presentation in the UI. It starts on page load, yields to mode buttons or Settings, and preserves reduced-motion paused startup and shared-view URLs. The 15-point editor now edits this script and imports/exports version 3 files.
+
+Implemented stages: single arm; four-second growth; 3-by-3 nearby comparison; 16-by-16 grid and held colour reveal; 64-by-64 grid; live one-per-CSS-pixel field; progressive 2,000-step maps at four requested coordinate neighbourhoods with exact adjacent-pixel replays; accelerated comparison replay; interactive map handoff. Independent GPU resources retire after outstanding readbacks when cancelled.
+
+Evidence: 79 Node tests pass via explicit test-file discovery on Node 22, including complete UI playback, fixed map/replay step counts, adjacency sampling, pause, reduced motion, JSON validation and in-flight cancellation. TypeScript passes. A real headless Chrome/WebGPU run rendered the complete sequence at 640-by-560 and 360-by-800 using a controlled frame clock; screenshots informed caption contrast and close-up layout corrections. This verifies GPU execution and rendered content, not real-time recording performance. The reference physics produces over three radians of wrapped separation among the nine starts after sixteen simulation seconds.
+
+Remaining: review the pacing at recording resolution and real-time GPU performance, and confirm the four chosen neighbourhood framings artistically. Preparation/catch-up explicitly extends elapsed viewing time rather than skipping simulation. No deployment performed. The existing npm test command fails directory discovery on this machine's Node 22; passing explicit test paths runs all tests successfully.

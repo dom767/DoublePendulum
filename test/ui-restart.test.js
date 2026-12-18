@@ -83,17 +83,36 @@ test('settings start hidden on desktop and phone, and remain discoverable throug
   }
 });
 
+test('mode buttons take over autoplay immediately, and Settings exposes ordinary controls',async()=>{
+  for(const id of ['single-toggle','grid-toggle','field-toggle','fixed-map-toggle','settings-toggle']) {
+    const {nodes,tick}=await boot(true);await tick(100);
+    nodes.get(id).listeners.click();await tick(200);
+    assert.equal(nodes.get('app').classList.contains('story-mode'),false,id);
+    if(id==='settings-toggle')assert.equal(nodes.get('settings').classList.contains('hidden'),false);
+    await tick(300);assert.equal(nodes.get('app').classList.contains('story-mode'),false,'Autoplay stays cancelled');
+  }
+});
+
+test('valid shared views override autoplay while an unrelated hash does not',async()=>{
+  const {encodeShareHash}=await import('../src/maps/state.js');
+  const hash=encodeShareHash({mode:'single',fieldRun:'animate',domain:{center1:15,center2:20,span1:360,span2:360},steps:2000,dtDenom:240,metric:'final-angle',p:{l1:1,l2:1,m1:1,m2:1}});
+  const shared=await boot(true,true,{hash});await shared.tick(100);
+  assert.equal(shared.nodes.get('app').classList.contains('story-mode'),false);
+  assert.equal(shared.nodes.get('angle1').value,'15');
+  const ordinary=await boot(true,true,{hash:'#unrelated'});await ordinary.tick(100);
+  assert.equal(ordinary.nodes.get('app').classList.contains('story-mode'),true);
+});
+
 test('optional introduction runs only the GPU single-arm branch for the first ten seconds',async()=>{
   const {nodes,calls,tick}=await boot(true,true);
-  nodes.get('opening').value='grow';
+  nodes.get('single-toggle').listeners.click();nodes.get('opening').value='grow';nodes.get('restart').listeners.click();
   await tick(100);
   assert.match(nodes.get('phase').textContent,/predictable rhythm/);
-  nodes.get('play-story').listeners.click();
   for(let i=1;i<=150;i++)await tick(100+i*100);
   const intro=calls.filter(c=>c.kind==='advance');
   assert.equal(intro.reduce((total,c)=>total+c.count,0),4800);
   assert.ok(intro.every(c=>c.p.l2===0));
-  assert.equal(calls.some(c=>c.kind==='grid'),false,'A queued story does not skip the introduction');
+  assert.equal(calls.some(c=>c.kind==='grid'),false,'The manual opening keeps its single-arm introduction');
   assert.match(nodes.get('phase').textContent,/one arm to two/);
   await tick(15200);await tick(15300);
   assert.ok(calls.filter(c=>c.kind==='advance').at(-1).p.l2>0);
@@ -101,7 +120,7 @@ test('optional introduction runs only the GPU single-arm branch for the first te
 
 test('grid mode resets the GPU ensemble, steps it, inspects a cell and replays in single mode',async()=>{
   const {nodes,calls,tick}=await boot(true);
-  nodes.get('pause').listeners.click();await tick(100);
+  nodes.get('pause').listeners.click();await tick(100);calls.length=0;
   assert.equal(nodes.get('pause-label').textContent,'Play');
   nodes.get('grid-size').value='6';nodes.get('grid-toggle').listeners.click();await tick(116);
   assert.equal(calls.find(c=>c.kind==='grid').state.length,36*4);
@@ -124,47 +143,39 @@ test('grid mode resets the GPU ensemble, steps it, inspects a cell and replays i
   assert.match(nodes.get('view-status').textContent,/1 steps/);
 });
 
-test('guided story bounds each grid, resets every stage, runs, replays and exits at the active size',async()=>{
+test('autoplay follows the two-minute story, replays neighbours and hands off to the map',async()=>{
   const {nodes,calls,tick}=await boot(true);
-  nodes.get('opening').value='fixed';await tick(100);
-  nodes.get('play-story').listeners.click();await tick(200);
-  const seed=calls.find(c=>c.kind==='grid').state,source=calls.find(c=>c.kind==='reset').state;
-  assert.equal(seed.length,4*4);assert.deepEqual(seed.slice(0,4),source.slice(0,4));
-  let clock=200;
-  async function to(seconds) {while(Number.parseInt(nodes.get('story-progress').textContent||'0')<seconds)await tick(clock+=100);}
-  for(let i=0;i<140;i++)await tick(clock+=100);
-  nodes.get('pause').listeners.click();await tick(clock+=100);
-  const caption=nodes.get('story-progress').textContent;
-  await tick(clock+=100);assert.equal(nodes.get('story-progress').textContent,caption);
-  nodes.get('pause').listeners.click();
-  await to(22);
-  assert.deepEqual(calls.filter(c=>c.kind==='grid').map(c=>c.state.length/4),[4,4]);
-  const nearby=calls.filter(c=>c.kind==='grid').at(-1).state;
-  for(let i=0;i<4;i++)assert.ok(Math.abs(nearby[i*4]-nearby[0])<.001);
-  const held=calls.length;await to(24);assert.equal(calls.length,held);
-  await to(27);assert.ok(calls.length>held);
-  await to(65);
-  assert.deepEqual(calls.filter(c=>c.kind==='grid').map(c=>c.state.length/4),[4,4,100,100]);
-  const expanded=calls.filter(c=>c.kind==='grid')[2].state;
-  for(let row=0;row<2;row++)for(let col=0;col<2;col++) {
-    assert.deepEqual(expanded.slice((row*10+col)*4,(row*10+col)*4+4),nearby.slice((row*2+col)*4,(row*2+col)*4+4),'Existing poses and angular velocities survive expansion');
+  nodes.get('view').clientWidth=64;nodes.get('view').clientHeight=48;
+  await tick(100);
+  assert.equal(nodes.get('app').classList.contains('story-mode'),true);
+  assert.equal(nodes.get('story-title').textContent,'Pendulums are predictable');
+  assert.equal(nodes.get('pause-label').textContent,'Pause');
+  let clock=100;
+  async function to(seconds) {
+    for(let i=0;i<10000;i++) {
+      if(parseFloat(nodes.get('story-progress').textContent)>=seconds)return;
+      await tick(clock+=100);
+    }
+    assert.fail('Story did not reach '+seconds+' seconds: '+nodes.get('view-status').textContent);
   }
-  const full=calls.filter(c=>c.kind==='grid').at(-1).state;
-  assert.equal(full[0],Math.fround(-Math.PI));assert.equal(full[1],Math.fround(Math.PI));
-  assert.equal(full[396],Math.fround(Math.PI));assert.equal(full[397],Math.fround(-Math.PI));
-  const frozenCalls=calls.length;await to(73);assert.equal(calls.length,frozenCalls,'Colour reveal holds time');
-  await to(76);assert.ok(calls.length>frozenCalls);
-  await to(109);assert.deepEqual(calls.filter(c=>c.kind==='grid').map(c=>c.state.length/4),[4,4,100,100,1600,1600]);
-  const hold40=calls.length;await to(111);assert.equal(calls.length,hold40);
-  await to(114);assert.ok(calls.length>hold40);
-  await to(148);assert.deepEqual(calls.filter(c=>c.kind==='grid').map(c=>c.state.length/4),[4,4,100,100,1600,1600,25600,25600]);
-  const hold160=calls.length;await to(150);assert.equal(calls.length,hold160);
-  await to(153);assert.ok(calls.length>hold160);
-  nodes.get('replay-story').listeners.click();await tick(clock+=100);await tick(clock+=100);
-  assert.match(nodes.get('story-progress').textContent,/^0 \/ 165/);
-  assert.equal(calls.filter(c=>c.kind==='grid').at(-1).state.length,16);
-  nodes.get('leave-story').listeners.click();await tick(clock+=100);await tick(clock+=100);
-  assert.match(nodes.get('view-status').textContent,/4 cells/);assert.equal(nodes.get('grid-size').value,'2');
+  await to(19);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===9*4));
+  nodes.get('pause').listeners.click();await tick(clock+=100);
+  const held=nodes.get('story-progress').textContent;await tick(clock+=100);
+  assert.equal(nodes.get('story-progress').textContent,held);nodes.get('pause').listeners.click();
+  await to(39);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===256*4));
+  await to(47);const count=calls.filter(c=>c.kind==='advance').length;
+  await to(50);assert.equal(calls.filter(c=>c.kind==='advance').length,count,'Colour reveal holds physics');
+  await to(61);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===4096*4));
+  await to(71);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===64*48*4));
+  await to(89);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===16),'Four neighbouring pixel states are replayed');
+  await to(116);assert.equal(nodes.get('app').classList.contains('production-ending'),true);
+  await to(120);for(let i=0;i<3;i++)await tick(clock+=100);
+  assert.equal(nodes.get('app').classList.contains('story-mode'),false);
+  assert.equal(nodes.get('fixed-map-toggle').attributes['aria-pressed'],'true');
+  nodes.get('play-story').listeners.click();await tick(clock+=100);
+  assert.match(nodes.get('story-progress').textContent,/^0.0 \/ 120.0/);
+  nodes.get('single-toggle').listeners.click();await tick(clock+=100);
+  assert.equal(nodes.get('app').classList.contains('story-mode'),false);
 });
 
 test('pixel field matches the canvas, animates in place, then maps exactly 2000 steps',async()=>{
@@ -261,9 +272,9 @@ test('timeline UI updates cumulative totals, previews, pauses, replays and cance
   await tick(100);nodes.get('edit-story').listeners.click();
   assert.equal(nodes.get('story-timeline').classList.contains('hidden'),false);
   const rows=nodes.get('timeline-points').children;
-  assert.equal(rows.length,34);
+  assert.equal(rows.length,15);
   const duration=rows[0].children[2].children[1];duration.value='0';duration.listeners.input();
-  assert.match(nodes.get('timeline-clock').textContent,/173.00 s/);
+  assert.match(nodes.get('timeline-clock').textContent,/112.00 s/);
   duration.listeners.change();await tick(200);
   assert.match(nodes.get('story-title').textContent,/Pendulums are predictable/);
   assert.equal(nodes.get('pause-label').textContent,'Play');
@@ -280,7 +291,7 @@ test('timeline replay starts paused for reduced-motion users',async()=>{
   const {nodes,tick}=await boot(true,false,{reducedMotion:true});
   await tick(100);nodes.get('edit-story').listeners.click();nodes.get('timeline-replay').listeners.click();await tick(200);
   assert.equal(nodes.get('pause-label').textContent,'Play');
-  assert.match(nodes.get('timeline-clock').textContent,/0.00 \/ 183.00/);
+  assert.match(nodes.get('timeline-clock').textContent,/0.00 \/ 120.00/);
 });
 
 
@@ -294,9 +305,9 @@ test('story heading and text fields edit previews, import atomically, and reset'
   assert.equal(nodes.get('story-title').textContent,'Our opening');
   assert.equal(nodes.get('story-caption').textContent,'First line.\n<Literal text>');
   assert.equal(nodes.get('pause-label').textContent,'Play');
-  // Import a v2 story through the real file handler; invalid text leaves the current story intact.
-  const {defaultTimeline}=await import('../src/story/default-timeline.js');
-  const data={version:2,points:defaultTimeline.map(p=>({id:p.id,duration:p.duration,heading:p.heading,caption:p.caption}))};
+  // Import a v3 story through the real file handler; invalid text leaves the current story intact.
+  const {productionPoints}=await import('../src/story/production-timeline.js');
+  const data={version:3,points:productionPoints.map(p=>({id:p.id,duration:p.duration,heading:p.heading,caption:p.caption}))};
   data.points[0].heading='Imported opening';
   await nodes.get('timeline-import').listeners.change({target:{files:[{size:100,text:async()=>JSON.stringify(data)}],value:'story.json'}});await tick(400);
   assert.equal(nodes.get('story-title').textContent,'Imported opening');

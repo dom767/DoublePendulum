@@ -9,7 +9,7 @@ export function storyGeometry(w,h,p,scene) {
   const side=Math.max(1,Math.min(w-48,h-310)),x=(w-side)/2,y=145+(h-310-side)/2;
   const original=SingleView.geometry(w,h,p),cell0=original.scale*(p.l1+p.l2)/.37,u=scene.opening;
   const opening=scene.stage===0;
-  return {cell:opening?(u===0?cell0:u===1?side/2:Math.exp(Math.log(cell0)*(1-u)+Math.log(side/2)*u)):side/scene.cells,
+  return {cell:opening?(u===0?cell0:u===1?side/scene.size:Math.exp(Math.log(cell0)*(1-u)+Math.log(side/scene.size)*u)):side/scene.cells,
     ox:opening?(original.cx-cell0/2)*(1-u)+x*u:x,
     oy:opening?(original.cy-cell0/2)*(1-u)+y*u:y,u};
 }

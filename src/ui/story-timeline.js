@@ -42,13 +42,13 @@ export function setupStoryTimeline(callbacks) {
   element('timeline-replay').addEventListener('click',()=>{selected=0;callbacks.replay();});
   element('timeline-defaults').addEventListener('click',()=>callbacks.defaults());
   element('timeline-export').addEventListener('click',()=>{
-    const blob=new Blob([exportTimings(callbacks.points())],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+    const blob=new Blob([(callbacks.export??exportTimings)(callbacks.points())],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
     link.href=url;link.download='double-pendulum-story.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   element('timeline-import').addEventListener('change',async event=>{
     const target=/** @type {HTMLInputElement} */(event.target);
     const file=target.files?.[0];if(!file)return;
-    try {if(file.size>1000000)throw new Error('Story file is too large.');const points=importTimings(JSON.parse(await file.text()));callbacks.import(points);element('timeline-message').textContent='Story imported into this tab.';}
+    try {if(file.size>1000000)throw new Error('Story file is too large.');const points=(callbacks.parse??importTimings)(JSON.parse(await file.text()));callbacks.import(points);element('timeline-message').textContent='Story imported into this tab.';}
     catch(error){element('timeline-message').textContent=error.message;}
     target.value='';
   });

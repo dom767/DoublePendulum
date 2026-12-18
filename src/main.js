@@ -1,9 +1,8 @@
+import { ProductionPlayer } from './story/production-player.js';
+import { productionPoints, compileProduction, importProduction } from './story/production-timeline.js';
 import { MapPreviews } from './ui/map-previews.js';
 import { setupPanelDrag } from './ui/panel-drag.js';
 import { DEFAULT_PALETTE, getPalette, setPalette } from './render/palettes.js';
-import { defaultTimeline } from './story/default-timeline.js';
-import { compileTimeline } from './story/timeline.js';
-import { StoryPlayer } from './story/player.js';
 import { setupStoryTimeline } from './ui/story-timeline.js';
 import { setupSingleDrag } from './ui/single-drag.js';
 import { setupMapGestures } from './ui/map-gestures.js';
@@ -18,8 +17,6 @@ import { GridView } from './views/grid.js';
 import { FieldView } from './views/field.js';
 import { drawLegend } from './render/angle-colour.js';
 import { setupAngleDomain, readDomain, readFieldDomain, writeFieldDomain } from './ui/angle-domain.js';
-import { storyFrame, storyEnsemble, STORY_DURATION } from './story/grid-story.js';
-import { StoryGridView } from './views/story-grid.js';
 import { MapRunner } from './maps/runner.js';
 import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS, MAP_METRICS, isValidMetric, isValidDtDenom, formatDt, physicalDuration, drawMetricLegend } from './maps/metrics.js';
 import { BookmarkStore } from './maps/bookmarks.js';
@@ -41,7 +38,6 @@ for(const [panel,header] of [['settings','settings-header'],['story-timeline','t
 const view=new SingleView(canvas);
 const grid=new GridView(canvas);
 const fieldView=new FieldView(canvas);
-const storyView=new StoryGridView(canvas);
 const cellView=new SingleView(/** @type {HTMLCanvasElement} */(element('cell-view')));
 const inspector=/** @type {HTMLDialogElement} */(element('inspector'));
 const fieldLegendCanvas=/** @type {HTMLCanvasElement} */(element('field-colour-legend'));
@@ -56,7 +52,8 @@ let states=new Float32Array([110*Math.PI/180,100*Math.PI/180,0,0,110*Math.PI/180
 /** @type {Uint8ClampedArray|null} */ let fieldColours=null;
 let backend, busy=false, resetPending=true, stepPending=false, accumulator=0, last=0, failed=false;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let story,storyRequested=false,replayRequested=false,exploreRequested=false;
+let production=null,autoplay=true;
+let productionDraft=productionPoints.map(point=>({...point}));
 let singleInitial=[110*DEG,100*DEG];
 const mapRunner=new MapRunner();
 const bookmarkStore=new BookmarkStore();
@@ -64,91 +61,50 @@ let mapGeneration=0;
 let panMoved=false;
 /** @type {{theta1:number,theta2:number,u:number,v:number}|null} */ let fieldProbe=null;
 
-let timelinePoints=defaultTimeline.map(point=>({...point})),timeline=compileTimeline(timelinePoints);
-const timelinePlayer=new StoryPlayer();
-let editorActive=false,editorPreview=null,editorTarget=0,editorElapsed=0,editorSteps=0,editorPlayAfter=false;
-function cancelEditor() {
-  editorActive=false;timelinePlayer.clear();if(editorPreview){if(editorPreview.inFlight)editorPreview.retired=true;else editorPreview.gpu.destroy();}editorPreview=null;
+function productionTimeline(){return compileProduction(productionDraft);}
+function stopProduction() {
+  autoplay=false;
+  if(!production)return;
+  production.dispose();production=null;
+  element('app').classList.remove('production-ending');
+  mode='single';syncMode();
 }
-function seekEditor(index,play=false) {
+function startProduction(index=0,play=!reducedMotion) {
   if(!backend||failed)return;
-  if(editorPreview){if(editorPreview.inFlight)editorPreview.retired=true;else editorPreview.gpu.destroy();}editorPreview=null;editorActive=true;editorTarget=index;editorPlayAfter=play;
-  setPaused(true);editorElapsed=timeline.entries[index].start;editorSteps=0;
-  storyRequested=false;replayRequested=false;exploreRequested=false;
-  timelinePlayer.seek(backend.fork(),timeline,singleInitial,p,index,number('speed'));
-  mode='story';syncMode();timelineUI.update(timeline,editorElapsed,index,true);
+  stopProduction();mapRunner.cancel();pointInspector.close();
+  resetPending=false;stepPending=false;accumulator=0;last=0;
+  production=new ProductionPlayer(backend,canvas,p,reducedMotion);production.setTimeline(productionDraft);
+  if(index)production.seek(index);
+  mode='story';syncMode();setPaused(!play);
 }
-function replaceTimings(points) {
-  timelinePoints=points;timeline=compileTimeline(points);timelinePlayer.clear();timelineUI.render(timeline);seekEditor(editorTarget);
+function editProduction(index,mutate) {
+  setPaused(true);mutate(productionDraft[index]);
+  startProduction(index,false);
+  timelineUI.update(productionTimeline(),production.elapsed,index,true);
+}
+function restoreProduction(points) {
+  productionDraft=points;timelineUI.render(productionTimeline());startProduction(0,false);
 }
 const timelineUI=setupStoryTimeline({
-  points:()=>timelinePoints,
-  seek:index=>seekEditor(index),
-  edit:(index,value,commit)=>{setPaused(true);timelinePlayer.clear();timelinePoints[index].duration=value;timeline=compileTimeline(timelinePoints);timelineUI.update(timeline,editorElapsed,index);if(commit)seekEditor(index);},
-  editText:(index,field,value,commit)=>{
-    setPaused(true);editorPlayAfter=false;timelinePoints[index][field]=value;timeline=compileTimeline(timelinePoints);
-    if(timelinePlayer.job)timelinePlayer.job.timeline=timeline;
-    if(commit&&(!editorActive||editorTarget!==index))seekEditor(index);
-  },
-  play:()=>{if(!editorActive&&mode==='story')setPaused(!paused);else if(!editorActive)seekEditor(0,true);else if(timelinePlayer.job)editorPlayAfter=!editorPlayAfter;else setPaused(!paused);},
-  replay:()=>seekEditor(0,!reducedMotion),
-  defaults:()=>replaceTimings(defaultTimeline.map(point=>({...point}))),
-  import:replaceTimings
+  points:()=>productionDraft,
+  seek:index=>startProduction(index,false),
+  edit:(index,value,commit)=>{setPaused(true);productionDraft[index].duration=value;if(production)production.setTimeline(productionDraft);timelineUI.update(productionTimeline(),production?.elapsed??0,index);if(commit)editProduction(index,()=>{});},
+  editText:(index,field,value,commit)=>{setPaused(true);productionDraft[index][field]=value;if(production)production.setTimeline(productionDraft);if(commit)editProduction(index,()=>{});},
+  play:()=>{if(!production)startProduction();else setPaused(!paused);},
+  replay:()=>startProduction(),
+  defaults:()=>restoreProduction(productionPoints.map(point=>({...point}))),
+  import:restoreProduction,
+  parse:importProduction,
+  export:points=>JSON.stringify({version:3,points:points.map(({id,duration,heading,caption})=>({id,duration,heading,caption}))},null,2)+'\n'
 });
-timelineUI.render(timeline);
+timelineUI.render(productionTimeline());
 function openTimeline() {
+  if(production)setPaused(true);
   element('settings').classList.add('hidden');pointInspector.close();
   element('story-timeline').classList.remove('hidden');
 }
 for(const id of ['edit-story','story-edit'])element(id).addEventListener('click',openTimeline);
 element('timeline-close').addEventListener('click',()=>{element('story-timeline').classList.add('hidden');element(mode==='story'?'story-edit':'edit-story').focus();});
-input('speed').addEventListener('input',()=>{timelinePlayer.checkpoints.clear();if(editorActive)seekEditor(editorTarget);});
-async function advanceEditor(elapsed) {
-  if(timelinePlayer.job) {
-    const preview=await timelinePlayer.pump();
-    if(!preview)return;
-    editorPreview=preview;setPaused(!editorPlayAfter);
-  }
-  if(!editorPreview)return;
-  const point=timeline.entries[editorTarget],opening=editorTarget<2;
-  const running=['opening','growth','run'].includes(point.action);
-  if(!paused&&!document.hidden) {
-    const end=editorTarget===timeline.entries.length-1?Infinity:point.end;
-    editorElapsed=Math.min(end,editorElapsed+Math.min(.1,elapsed)*(opening?number('speed'):1));
-    const target=running?Math.round((editorElapsed-point.start)*(opening?1:number('speed'))/DT):0;
-    const count=Math.min(32,Math.max(0,target-editorSteps));
-    if(count) {
-      const preview=editorPreview;
-      preview.inFlight=true;
-      let next;
-      try {
-        next=opening?await preview.gpu.advanceVarying(count,i=>({...p,l2:openingLength(point.start+(editorSteps+i)*DT,p.l2,timeline.entries[0].duration,timeline.entries[1].duration)})):await preview.gpu.advance(count,p);
-      } catch(error) {if(preview===editorPreview)throw error;}
-      finally {preview.inFlight=false;if(preview.retired)preview.gpu.destroy();}
-      if(preview!==editorPreview)return;
-      preview.state=next;editorSteps+=count;
-    }
-    if(editorElapsed>=end&&editorSteps>=target&&editorTarget<timeline.entries.length-1) {
-      timelinePlayer.checkpoints.set(editorTarget+1,{state:editorPreview.state.slice(),field:editorPreview.field});
-      seekEditor(editorTarget+1,true);return;
-    }
-  }
-  if(opening) {
-    const visual={...p,l2:openingVisualLength(editorElapsed,p.l2,timeline.entries[0].duration,timeline.entries[1].duration)};
-    view.draw(editorPreview.state,visual,false,false,false);
-    element('story-title').textContent=point.heading;element('story-caption').textContent=point.caption;
-    element('story-chapter').textContent='Opening';element('story-copy').style.opacity='1';
-  } else {
-    const scene=storyFrame(editorElapsed-timeline.gridOffset,reducedMotion,timeline,point.original);
-    storyView.draw(editorPreview.state,p,scene,editorElapsed,[],editorPreview.resetFrom);
-    element('story-title').textContent=scene.chapter.title;element('story-caption').textContent=scene.chapter.text;
-    element('story-chapter').textContent=scene.chapter.number;element('story-copy').style.opacity=String(paused?1:scene.opacity);
-  }
-  element('story-progress').textContent=`${editorElapsed.toFixed(1)} / ${timeline.duration.toFixed(1)} s`;
-  status.textContent=`WebGPU ? story preview${paused?' ? paused':''}`;
-  timelineUI.update(timeline,editorElapsed,editorTarget,false);
-}
-
 function canvasSize() {
   return {width:Math.max(2,Math.round(canvas.clientWidth)),height:Math.max(2,Math.round(canvas.clientHeight))};
 }
@@ -225,10 +181,9 @@ function makeFieldEnsemble(width,height,domain,run) {
   return createPixelField(width,height,domain);
 }
 function restart() {
-  cancelEditor();
+  stopProduction();
   setGridEnabled(requestedMode==='grid'); setFieldEnabled(requestedMode==='field');
   if(!form.reportValidity()) return;
-  if(mode==='story'){story=null;mode='single';requestedMode='single';storyRequested=false;replayRequested=false;exploreRequested=false;syncMode();}
   const size=canvasSize(), run=input('field-run').value==='map'?'map':'animate';
   pendingConfig={p:{l1:number('length1'),l2:number('length2'),m1:number('mass1'),m2:number('mass2')},
     grow:input('opening').value==='grow',a:number('angle1')*DEG,b:number('angle2')*DEG,
@@ -270,7 +225,7 @@ function loadShareHash(hash) {
 }
 form.addEventListener('submit',e=>{e.preventDefault();restart();});
 element('defaults').addEventListener('click',()=>{
-  timelinePoints=defaultTimeline.map(point=>({...point}));timeline=compileTimeline(timelinePoints);timelineUI.render(timeline);
+  productionDraft=productionPoints.map(point=>({...point}));timelineUI.render(productionTimeline());
   setPalette(DEFAULT_PALETTE);input('colour-palette').value=String(DEFAULT_PALETTE);drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
@@ -282,7 +237,7 @@ element('defaults').addEventListener('click',()=>{
   restart();
 });
 element('restart').addEventListener('click',restart);
-element('pause').addEventListener('click',()=>{if(editorActive&&timelinePlayer.job)editorPlayAfter=!editorPlayAfter;else setPaused(!paused);});
+element('pause').addEventListener('click',()=>setPaused(!paused));
 element('step').addEventListener('click',()=>{setPaused(true);stepPending=true;});
 input('trails').addEventListener('change',()=>view.clear());
 input('compare').addEventListener('change',()=>view.clear());
@@ -314,7 +269,7 @@ function syncMode() {
   element('app').classList.toggle('field-mode',isField);
   element('app').classList.toggle('story-mode',mode==='story');
   element('story-overlay').classList.toggle('hidden',mode!=='story');
-  for(const id of ['settings-toggle','step'])/** @type {HTMLButtonElement} */(element(id)).disabled=mode==='story';
+  for(const id of ['settings-toggle','step'])/** @type {HTMLButtonElement} */(element(id)).disabled=mode==='story'&&!production;
   for(const id of ['single-controls','opening-controls','single-display'])element(id).classList.toggle('hidden',isGrid||isField);
   for(const id of ['grid-controls','grid-display'])element(id).classList.toggle('hidden',!isGrid);
   for(const id of ['field-controls','field-display'])element(id).classList.toggle('hidden',!isField);
@@ -333,73 +288,30 @@ function syncMode() {
 }
 for(const [id,next] of [['single-toggle','single'],['grid-toggle','grid'],['field-toggle','field'],['fixed-map-toggle','field']]) {
   element(id).addEventListener('click',()=>{
-    element('story-timeline').classList.add('hidden');cancelEditor();story=null;storyRequested=false;replayRequested=false;exploreRequested=false;
+    stopProduction();element('story-timeline').classList.add('hidden');
     if(mode==='story')mode='single';
     if(next==='field')input('field-run').value=id==='fixed-map-toggle'?'map':'animate';
     requestedMode=next;if(next==='single')input('opening').value='fixed';restart();
   });
 }
+element('settings-toggle').addEventListener('click',()=>{autoplay=false;if(production){stopProduction();requestedMode='single';restart();}});
+element('step').addEventListener('click',()=>{if(production){stopProduction();requestedMode='single';restart();setPaused(true);stepPending=true;}});
+
 element('shot').addEventListener('click',()=>{
   const link=document.createElement('a');link.download='double-pendulum.png';link.href=canvas.toDataURL('image/png');link.click();
 });
-function requestStory() {
-  if(!backend||failed)return;
-  if(timelinePoints.some((p,i)=>p.duration!==defaultTimeline[i].duration||p.heading!==defaultTimeline[i].heading||p.caption!==defaultTimeline[i].caption)||!element('story-timeline').classList.contains('hidden')){seekEditor(0,!reducedMotion);return;}
-  if(mode==='story'){replayRequested=true;return;}
-  if(mode==='grid'||mode==='field'){requestedMode='single';restart();}
-  storyRequested=true;setPaused(reducedMotion);
-}
+function requestStory() {element('story-timeline').classList.add('hidden');startProduction();}
+
 element('play-story').addEventListener('click',requestStory);
-element('replay-story').addEventListener('click',()=>{if(editorActive)seekEditor(0,!reducedMotion);else replayRequested=true;});
-element('leave-story').addEventListener('click',()=>{if(editorActive){const preview=editorPreview;ensemble=preview?.field??storyEnsemble(2,singleInitial[0],singleInitial[1]);states=preview?.field?preview.state.slice():ensemble.initial.slice();if(preview&&!preview.field)states.set(preview.state.subarray(0,4));backend.resetStates(states);cancelEditor();story={};}exploreRequested=true;});
-function beginStory() {
-  const field=storyEnsemble(2,singleInitial[0],singleInitial[1]);
-  const seed=field.initial.slice();seed.set(states.slice(0,4));
-  story={elapsed:0,stage:0,reset:false,resetFrom:null,seed,field,trail:view.paths[0].map(point=>point.slice()),initialTime:time,initialSteps:steps};
-  ensemble=field;states=seed.slice();backend.resetStates(seed);mode='story';storyRequested=false;
-  accumulator=0;stepPending=false;syncMode();
-}
-function paintStory() {
-  const scene=storyFrame(story.elapsed,reducedMotion,timeline);
-  const current=timeline.entries.filter(point=>point.start<=story.elapsed+timeline.gridOffset).length-1;
-  timelineUI.update(timeline,story.elapsed+timeline.gridOffset,current);
-  storyView.draw(states,p,scene,story.elapsed,story.trail,story.resetFrom);
-  element('story-chapter').textContent=`${scene.chapter.number} / From one to many`;
-  element('story-title').textContent=scene.chapter.title;element('story-caption').textContent=scene.chapter.text;
-  element('story-copy').style.opacity=String(scene.opacity);
-  element('story-progress').textContent=`${Math.floor(story.elapsed)} / ${STORY_DURATION} s${scene.done?' · complete':''}`;
-  status.textContent=`WebGPU · ${ensemble.size**2} experiments · t = ${time.toFixed(2)} s · ${steps} steps${paused?' · paused':''}${!scene.running?' · experiment held':''}${accumulator>.25?' · catching up':''}`;
-  return scene;
-}
-async function advanceStory() {
-  if(replayRequested){
-    ensemble=story.field;backend.resetStates(story.seed);states=story.seed.slice();story.elapsed=0;story.stage=0;story.reset=false;story.resetFrom=null;time=story.initialTime;steps=story.initialSteps;
-    accumulator=0;replayRequested=false;setPaused(reducedMotion);
-  }
-  if(exploreRequested){
-    story=null;exploreRequested=false;mode='grid';requestedMode='grid';
-    input('grid-size').value=String(ensemble.size);input('domain-preset').value='custom';
-    for(const key of ['center1','center2','span1','span2'])input(key).value=String(key.startsWith('center')?((ensemble.domain[key]+180)%360+360)%360-180:ensemble.domain[key]);
-    for(const [id,value] of [['length1',p.l1],['length2',p.l2],['mass1',p.m1],['mass2',p.m2]])input(id).value=String(value);
-    input('colour-source').value='current';select(0);syncMode();return;
-  }
-  const scene=storyFrame(story.elapsed,reducedMotion,timeline);
-  if(scene.stage!==story.stage) {
-    const previous=ensemble,oldStates=states;
-    ensemble=storyEnsemble(scene.size,singleInitial[0],singleInitial[1]);
-    states=ensemble.initial.slice();
-    // Retain the smaller experiment until the next explicit reset, rather than popping its poses.
-    for(let row=0;row<previous.size;row++)for(let col=0;col<previous.size;col++) {
-      const old=(row*previous.size+col)*4,next=(row*ensemble.size+col)*4;
-      states.set(oldStates.subarray(old,old+4),next);
-    }
-    backend.resetStates(states);story.stage=scene.stage;story.reset=false;story.resetFrom=null;accumulator=0;time=0;steps=0;
-  }
-  if(scene.reset&&!story.reset){story.resetFrom=states.slice();backend.resetStates(ensemble.initial);states=ensemble.initial.slice();time=0;steps=0;story.reset=true;accumulator=0;}
-  if(!scene.running)accumulator=0;
-  const count=paused||!scene.running?0:Math.min(32,Math.floor(accumulator/DT));
-  accumulator-=count*DT;
-  if(count>0){states=await backend.advance(count,p);time+=count*DT;steps+=count;}
+element('replay-story').addEventListener('click',()=>startProduction());
+element('leave-story').addEventListener('click',finishProduction);
+function finishProduction() {
+  const domain=production?.domain??{center1:0,center2:0,span1:360,span2:360};
+  const completed=production?.field.hasFullFrame?production.field:null;
+  stopProduction();element('story-timeline').classList.add('hidden');
+  input('field-run').value='map';input('map-metric').value='final-angle';input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);
+  writeFieldDomain(domain);requestedMode='field';restart();setPaused(true);
+  if(completed&&pendingConfig)pendingConfig.storyMap=completed;
 }
 function select(index) {
   selected=index;input('cell-row').value=String(Math.floor(index/ensemble.size)+1);input('cell-col').value=String(index%ensemble.size+1);cellView.clear();
@@ -690,14 +602,24 @@ async function frame(now) {
   const elapsed=last?(now-last)/1000:0;last=now;
   if(!paused && !document.hidden) accumulator+=elapsed*number('speed');
   if(!document.hidden&&fieldRun==='map')pointInspector.tick(elapsed,paused,number('speed'));
-  if(mode==='story'&&!editorActive) {
-    if(!paused&&!document.hidden)story.elapsed=Math.min(STORY_DURATION,story.elapsed+Math.min(.1,elapsed));
-    if(storyFrame(story.elapsed,reducedMotion).stage===story.stage)try {paintStory();}catch(error){fail(error);return;}
-  }
   if(!busy && backend) {
     busy=true;
     try {
-      if(editorActive){await advanceEditor(elapsed);return;}
+      if(production) {
+        const active=production;
+        const result=await active.tick(document.hidden?0:elapsed,paused||document.hidden,number('speed'));
+        if(active!==production||!result)return;
+        element('story-title').textContent=result.point.heading;element('story-caption').textContent=result.point.caption;
+        element('story-chapter').textContent=`${result.index+1} / ${productionDraft.length}`;
+        element('story-copy').style.opacity='1';
+        element('story-progress').textContent=`${result.elapsed.toFixed(1)} / ${active.timeline.duration.toFixed(1)} s`;
+        element('leave-story').textContent='Explore map';
+        element('app').classList.toggle('production-ending',result.point.id==='explore');
+        timelineUI.update(active.timeline,result.elapsed,result.index,result.preparing);
+        status.textContent=result.preparing?'WebGPU · preparing full-resolution map / replay':'WebGPU · guided story'+(paused?' · paused':'');
+        if(active.elapsed>=active.timeline.duration)finishProduction();
+        return;
+      }
       if(queuedDomain&&!resetPending){const domain=queuedDomain;queuedDomain=null;resampleField(domain);}
       if(poseReset){backend.reset(states[0],states[1]);poseReset=false;}
       if(resetPending) {
@@ -709,13 +631,20 @@ async function frame(now) {
         if(mode==='grid'||(mode==='field'&&fieldRun==='animate')){backend.resetStates(ensemble.initial,mode==='field');states=ensemble.initial.slice();fieldColours=null;}
         else if(mode==='field'&&fieldRun==='map'){fieldColours=null;}
         else {backend.reset(config.a,config.b);states=new Float32Array([config.a,config.b,0,0,config.a+.0001,config.b,0,0]);}
-        if(mode==='field'&&fieldRun==='map') startMapJob();
+        if(mode==='field'&&fieldRun==='map') {
+          startMapJob();
+          const completed=config.storyMap;
+          if(completed&&completed.width===ensemble.width&&completed.height===ensemble.height) {
+            for(const key of ['field','fieldCtx','image','width','height','completedBands','hasFullFrame'])fieldView[key]=completed[key];
+            mapRunner.tiles.forEach(tile=>{tile.done=mapRunner.target;});
+            mapRunner.tileIndex=mapRunner.tiles.length;mapRunner.completedPixels=mapRunner.totalPixels;
+            mapRunner.done=mapRunner.target;mapRunner.complete=true;mapRunner.phase='complete';
+          }
+        }
         else mapRunner.cancel();
         select(0);syncMode();
         resetPending=false;time=0;steps=0;accumulator=0;view.clear();
       }
-      if(storyRequested&&mode==='single'&&(!grow||time>=(p.l2===0?INTRO_DURATION:OPENING_DURATION)))beginStory();
-      if(mode==='story'){await advanceStory();return;}
       if(mode==='field') {
         if(fieldRun==='map') {
           if(!mapRunner.complete&&!document.hidden&&!panMoved) {
@@ -784,7 +713,7 @@ async function frame(now) {
       element('opening-title').textContent=simple?'The rhythm of\na single pendulum.':extending?'One more arm.\nA richer motion.':'Simple rules.\nComplex motion.';
       element('phase').textContent=mode==='grid'?'Many beginnings. The same rules.':simple?'A predictable rhythm':extending?'From one arm to two':'Deterministic does not mean predictable';
       element('explanation').textContent=mode==='grid'?'Position records the starting angles. Colour records the current angles, unless initial-colour reference is selected.':simple?'Back and forth, a single pendulum repeats its swing. With no friction, the same starting conditions give the same steady rhythm.':extending?'After ten seconds of regular swings, the second arm grows over eight simulation seconds. A new degree of freedom opens up richer motion.':'Compare nearby starting angles. Some trajectories separate rapidly; others stay regular.';
-      status.textContent=`WebGPU · ${mode==='grid'?ensemble.size**2+' cells · ':''}t = ${time.toFixed(2)} s · ${steps} steps · Δt = 1/480 s${paused?' · paused':''}${accumulator>.25?' · catching up':''}${storyRequested?' · finishing the single-arm introduction and growth before the story':''}`;
+      status.textContent=`WebGPU · ${mode==='grid'?ensemble.size**2+' cells · ':''}t = ${time.toFixed(2)} s · ${steps} steps · Δt = 1/480 s${paused?' · paused':''}${accumulator>.25?' · catching up':''}`;
     } catch(error) {fail(error);} finally {busy=false;}
   }
 }
@@ -792,13 +721,14 @@ async function frame(now) {
 setGridEnabled(false); setFieldEnabled(false);
 renderBookmarks();
 updateDurationReadout();
-if(globalThis.location?.hash) loadShareHash(globalThis.location.hash);
+if(globalThis.location?.hash)autoplay=!loadShareHash(globalThis.location.hash);
 GPUBackend.create().then(gpu=>{
   backend=gpu;
   gpu.device.lost.then(info=>fail(new Error(`GPU device lost: ${info.message}. Reload to reconnect.`)));
   gpu.device.addEventListener('uncapturederror',e=>fail(new Error(e.error.message)));
   for(const id of ['pause','step']) /** @type {HTMLButtonElement} */(element(id)).disabled=false;
   /** @type {HTMLButtonElement} */(element('play-story')).disabled=false;
+  if(autoplay)startProduction();
   requestAnimationFrame(frame);
 }).catch(fail);
 view.draw(states,p,false,false,false);

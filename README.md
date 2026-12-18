@@ -79,50 +79,38 @@ With the server running, open `/checks/gpu.html` in a WebGPU browser for real sh
 
 The browser checks also run a 6×6 ensemble for 480 steps, compare every cell bit-for-bit against an isolated single-view run, compare one batch with 173+307 steps, time a 160×160 field, and run a 64×48 rectangular pixel-field map through 2000 steps with GPU colourize, tile-order verification, first-flip and nearby-divergence shaders, and a 1/960 s low-energy candidate-region check. Node tests verify axis sampling, tile-order and zoom-history independence, stale map cancellation, periodic and metric colours, domain pan/zoom, shareable URL hashes, browser bookmark storage, GPU dispatch/readback sizing through a device stub, and the complete UI switch/step/inspect/replay/field/map path through a DOM/GPU stub. Stubs do not validate actual GPU execution or browser layout.
 
-## Guided transition — one to 25,600
+## Two-minute opening
 
-Use **Play grid story** in Settings. The ten-second introduction and eight-second arm growth finish first if necessary. A 165-second guided sequence follows the original pendulum into four separate experiments. Only the active grid exists and is drawn; there is no larger field peeking into the small-grid chapters.
+The guided story starts automatically once WebGPU is ready. It follows the checked-in script in `src/story/production-timeline.js`: a single arm, second-arm growth, nine nearby starts, a 16-by-16 grid, angle colours, a 64-by-64 grid, a full-canvas pixel field, four map close-ups and an invitation to explore. The authored total is 120 seconds. Map preparation and GPU catch-up can extend actual viewing time; hidden tabs do not advance the story clock.
 
-| Story seconds | Visual |
+Single, Grid, Map and Fixed Map take over immediately and cancel the story, including pending GPU work. Settings also exits to the ordinary single view. Pause, Full and Shot remain available during playback. Reduced-motion users start paused and receive camera cuts. A shared-view URL opens that view directly instead of autoplaying. No autoplay preference is stored: reload starts the opening again, and the existing mode buttons provide an immediate choice without another setting.
+
+| Seconds | Animation |
 |---|---|
-| 0–4 | Hold on the original pendulum |
-| 4–12 | Keep the original visible, fade in three neighbours, reset at 9 s |
-| 12–20 | Pull directly out to the final 2×2 framing |
-| 25–46 | Run four nearby starts to demonstrate sensitivity to initial conditions |
-| 46–54 | Keep the four visible, fade in new cells, reset the 10×10 positions at 51 s |
-| 54–64 | Pull directly out to the final 10×10 framing |
-| 66–74 | Fade angle colours in over 66–72 s, hold again |
-| 74–90 | Run all 100 pendulums together |
-| 90–98 | Keep the hundred visible, fade in new cells, reset the 40×40 positions at 95 s |
-| 98–108 | Pull directly out to the final 40×40 framing |
-| 112–127 | Run all 1,600 pendulums from rest |
-| 127–135 | Keep the existing grid visible, fade in new cells, reset the 160×160 positions at 132 s |
-| 135–147 | Pull directly out to the final 160×160 framing |
-| 151–165 | Run all 25,600 pendulums from rest; the closing field continues evolving |
+| 0-8 | Single-arm swing |
+| 8-18 | Grow the second arm for four seconds, then continue moving |
+| 18-28 | Pause, reveal and morph nine nearby starts while pulling back for four seconds; run for six |
+| 28-38 | Continue the same nine simulations |
+| 38-46 | Pause; reveal, reset and frame 16-by-16 across the full angle domain |
+| 46-51 | Fade in angle colours while paused |
+| 51-60 | Run the 256 pendulums together |
+| 60-70 | Reveal/reset/frame 64-by-64 for four seconds, then run for six |
+| 70-80 | Crossfade to one simulation per CSS pixel; run, then prepare a static map |
+| 80-88 | Map close-up near (-113.05, -82.19) degrees |
+| 88-96 | Map close-up near (-118.1588, 29.2342) degrees |
+| 96-103 | Map close-up near (-127.5365, 121.1413) degrees |
+| 103-110 | Pan to (-166.1272, -109.7710) degrees |
+| 110-115 | Replay the nine nearby starts at 3.2 times speed |
+| 115-120 | Return to the last map and highlight the available modes |
 
-Chapter headings and captions fade between beats. Camera motion uses quintic easing with zero endpoint velocity/acceleration; the first frame shares the single-view geometry. Every expansion follows the same order: hold existing cells at full opacity and the same camera position, fade in only new rows/columns over four seconds, ease the reset poses over two seconds, then pull straight back to the final framing. Resets never fade the scene away; angles follow the shortest angular path while physics is held. There is no overshoot or follow-up zoom-in. New cells outside the viewport become visible naturally as the camera pulls back.
+Close-ups resample and recompute full-resolution maps, rather than enlarging a bitmap. Every finished map receives exactly 2,000 steps at the map default timestep (currently 1/240 s). Each close-up marks four adjacent pixels and independently replays those exact pixel-centre starts for the first 2,000 steps with the same timestep. Replays run at twice real time to fit the beats; their labels show step counts and both initial angles. Coordinates identify each neighbourhood centre, so the four sampled coordinates vary slightly with viewport resolution. Static computation uses the existing progressive tiled runner with explicitly marked previews. Resize resamples to the new CSS-pixel dimensions. These finite-time patterns do not establish long-term stability.
 
-The original cell carries its current pose and angular velocities into the top-left of the four-pendulum opening. The four reset around the original starting angles: each axis has a 0.02° span, with cell-centre samples 0.01° apart. The run allows the default nearby starts to separate, demonstrating sensitivity without claiming that every trajectory is chaotic.
-
-The 10×10, 40×40 and 160×160 chapters are fresh full-domain samplings, not camera crops of a precomputed 160×160 field. Each includes both −180° and +180° at its axis endpoints: primary angle increases rightward, secondary angle increases upward. Equivalent periodic edge orientations deliberately appear twice. These endpoint-inclusive story grids differ from the cell-centre convention of manually configured grids. Existing poses are retained at the top-left during the reveal, with the same cell size and screen anchor across the boundary. **Every** cell is then reset to its new starting angles and zero angular velocities before the zoom and fresh run. Colour follows the displayed angles through the reset; the 10×10 colour reveal happens while physics is held still.
-
-**Pause** freezes both chapters and physics. The automatic experiment holds pause physics while the camera and captions continue. **Replay** returns to the captured four-cell opening state. **Explore grid** keeps the active grid's size, current state and simulation history; a later manual Apply resamples using the manual cell-centre convention. After the closing chapter, the field continues evolving until paused or exited. Restart cancels the story and restarts the single experiment. Physics speed changes simulation speed; chapter pacing remains independent. Story timing pauses in hidden tabs and slows through long browser stalls instead of skipping beats. Rendering uses the latest completed GPU readback independently of new GPU work.
-
-The optional guided story uses the applied single-experiment physics and the nearby/full-domain stages above, rather than draft grid settings. It starts playing on request, except for reduced-motion users, who start paused and receive camera cuts instead of spatial zoom. This expanded sequence is an implemented presentation segment; editing it down to the eventual two-minute production remains part of milestone 5.
-
-For target-hardware verification, `/checks/gpu.html` now also runs 25,600 states for 32 steps and checks dense corners against isolated runs. It reports compute-plus-readback time; that excludes drawing and is not a recording frame-rate benchmark. Actual GPU performance and visual pacing must still be reviewed in the recording browser.
-
-See [PLAN.md](PLAN.md) for all five milestones and [PROGRESS.md](PROGRESS.md) for evidence and remaining work.
-
+Playback ends in the existing interactive static map at the last close-up domain. Replay is available in the story footer; **Play grid story** in Settings also replays the complete new opening. The older grid-story modules remain as reference/verification code, but no longer drive the UI.
 
 ## Story timeline editor
 
-Open **Settings ? Story timeline**, or **Story timeline** during a guided story. The panel can collapse and scroll independently of the canvas. Its 34 clickable points include the 10-second single-arm introduction, eight-second growth and every existing grid reveal, reset, camera move, colour change, hold and run, including the second sensitivity caption. Default authored time is **183 seconds** (165 seconds of grid chapters).
+Open **Story timeline** during the story, or through Settings. Its 15 points match the current opening. Click a point to pause and reconstruct its beginning. Each point has an independent duration (0-600 seconds), heading and text. Downstream start times and the authored total update immediately. Reconstruction runs in bounded GPU batches; selecting a different point cancels the obsolete reconstruction. Map preparation may extend preview loading.
 
-Click a point to pause at its beginning. A slider or precise numeric input changes its duration (0?600 seconds); downstream start times and the total update immediately. Editing pauses playback, and releasing a slider or committing a number prepares that point with the new timings. Zero duration makes a hold or transition instantaneous. Previews reconstruct GPU physics in bounded batches and reuse cached point checkpoints; another selection cancels obsolete preparation. **Preparing preview** stays visible while reconstruction runs.
+Changes apply only to this tab and reset on reload or **Restore default story**. **Export JSON** downloads a version 3 story file containing stable IDs, durations, headings and text. **Import story JSON** validates all points before replacing the draft. Earlier version 1/2 files describe the superseded grid sequence and are rejected. Export the tuned file to keep it or send it back for an update to the checked-in defaults. Point order and animation actions remain code changes.
 
-Use the panel's **Play / pause** and **Replay** for the complete authored opening and timeline. The regular guided-story button retains its captured-pose opening when defaults are untouched; after timing edits it uses the edited complete timeline. Reduced-motion users start paused and receive camera cuts. The finite authored total is separate from the final field, which continues evolving. Opening speed follows physics speed; grid chapter pacing is independent of physics speed. Browser stalls and GPU catch-up can lengthen viewing time.
-
-Timings, headings and text apply only to this tab, are not saved automatically, and reset on reload or **Restore default story**. Each point has independent **Heading** and **Text** fields. Editing pauses playback; wording appears immediately in the current preview, and leaving a field prepares its point if necessary. Empty fields deliberately hide that heading or text; line breaks are preserved. **Export JSON** downloads `double-pendulum-story.json` with version 2, stable point IDs, durations, headings and text. Version 1 timing-only files remain importable and use the default wording. **Import story JSON** previews a saved file locally; unsupported versions, missing/unknown/duplicate IDs and invalid durations are rejected without replacing the current timings. Export the tuned file and send it with the next storypoints to update checked-in defaults. Point order and actions remain code changes; headings and text are editable in the panel.
-
-Floating panels can be moved by dragging their header (mouse or touch), or focusing the header and using arrow keys (10 px; Shift for 1 px). Controls in headers retain their normal actions. Positions remain within the viewport, last for this tab only, and reset on reload.
+See [PLAN.md](PLAN.md) for the original milestones and [PROGRESS.md](PROGRESS.md) for verification evidence and remaining recording work.
