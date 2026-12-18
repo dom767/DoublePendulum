@@ -281,3 +281,34 @@ test('GPUBackend supports first-flip, sensitivity twin perturbation, custom dt, 
     globalThis.GPUMapMode = originals.GPUMapMode;
   }
 });
+
+
+test('queued map batches finish one tile per pump with exact offsets and readback backpressure', async () => {
+  const runner = new MapRunner();
+  const generation = runner.begin({width:512,height:512,target:1000,preview:false});
+  let loaded=0,committed=0,offset=0,dispatches=0;
+  const handlers={
+    loadTile(){loaded++;offset=0;},
+    async advance(batch,start){assert.equal(start,offset);offset+=batch;dispatches++;},
+    async readColours(){assert.equal(offset,1000);return new Uint8ClampedArray(0);},
+    commitTile(){committed++;}
+  };
+  await runner.pumpTile(handlers,generation,64);
+  assert.equal(loaded,1);assert.equal(committed,1);assert.ok(dispatches>1);
+  assert.equal(runner.complete,false,'Yield after a tile instead of queueing the entire map');
+  await runner.pumpTile(handlers,generation,64);
+  assert.equal(committed,2);assert.equal(runner.complete,true);
+});
+
+test('queued map batches stop after cancellation between dispatches', async () => {
+  const runner=new MapRunner();
+  const generation=runner.begin({width:512,height:256,target:1000,preview:false});
+  let dispatches=0;
+  const result=await runner.pumpTile({
+    loadTile(){},
+    async advance(){dispatches++;runner.cancel();},
+    async readColours(){assert.fail('Cancelled work must not read colours');},
+    commitTile(){assert.fail('Cancelled work must not commit');}
+  },generation,64);
+  assert.equal(result,false);assert.equal(dispatches,1);
+});

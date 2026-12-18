@@ -700,7 +700,7 @@ async function frame(now) {
                 if(tile.isPreview) fieldView.setPreview(colours,tile.width,tile.height);
                 else fieldView.putTile(colours,ensemble.width,ensemble.height,tile.rowStart,tile.rowEnd);
               }
-            },gen);
+            },gen,64);
             if(gen!==mapGeneration) return;
           }
           updateMapProgress();

@@ -174,7 +174,7 @@ export class MapRunner {
     }
   }
 
-  /** Tiled progressive pump: advances one batch of either the coarse preview or the active full-res tile.
+  /** Tiled progressive pump: queues bounded batches of either the coarse preview or the active full-res tile.
    * Rejects stale generations before and after every async step so cancelled jobs never overwrite new views.
    * @param {{
    *   loadTile: (tile:MapTile)=>void|Promise<void>,
@@ -182,8 +182,9 @@ export class MapRunner {
    *   readColours: (tile:MapTile)=>Promise<Uint8ClampedArray>,
    *   commitTile: (tile:MapTile, colours:Uint8ClampedArray)=>void
    * }} handlers
-   * @param {number} generation */
-  async pumpTile(handlers, generation) {
+   * @param {number} generation
+   * @param {number} [maxBatches] Maximum dispatches before yielding; never crosses a tile boundary. */
+  async pumpTile(handlers, generation, maxBatches = 1) {
     if (this.complete || generation !== this.generation || this.busy) return false;
     const tile = this.phase === 'preview' ? this.previewTile : this.tiles[this.tileIndex];
     if (!tile) {
@@ -197,8 +198,9 @@ export class MapRunner {
         await handlers.loadTile(tile);
         if (generation !== this.generation) return false;
       }
-      const batch = tileBatchSize(tile.count, this.target - tile.done);
-      if (batch > 0) {
+      const limit = Math.max(1, Math.min(64, Math.floor(maxBatches) || 1));
+      for (let i = 0; i < limit && tile.done < this.target; i++) {
+        const batch = tileBatchSize(tile.count, this.target - tile.done);
         await handlers.advance(batch, tile.done, tile);
         if (generation !== this.generation) return false;
         tile.done += batch;
