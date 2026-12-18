@@ -22,7 +22,7 @@ async function boot(supported=false,desktop=false,options={}) {
       listeners,getContext:()=>new Proxy({},{get:()=>()=>{}})};
     nodes.set(match[1],node);
   }
-  nodes.get('colour-palette').value='0';
+  nodes.get('colour-palette').value='3';
   nodes.get('speed').value='1';nodes.get('opening').value='fixed';
   nodes.get('grid-size').value='10';nodes.get('colour-source').value='current';
   nodes.get('field-run').value='animate';
@@ -309,9 +309,10 @@ test('story heading and text fields edit previews, import atomically, and reset'
 });
 
 
-test('number shortcuts select palettes, protect inputs and restore original defaults',async()=>{
+test('number shortcuts select palettes, protect inputs and restore palette 4 defaults',async()=>{
   const app=await boot();
   const selector=app.nodes.get('colour-palette');
+  assert.equal(selector.value,'3');
   for(let number=1;number<=7;number++) {
     app.key({key:String(number),target:{closest:()=>null},preventDefault(){}});
     assert.equal(selector.value,String(number-1));
@@ -320,5 +321,5 @@ test('number shortcuts select palettes, protect inputs and restore original defa
   assert.equal(selector.value,'6');
   selector.value='3';selector.listeners.change();
   app.nodes.get('defaults').listeners.click();
-  assert.equal(selector.value,'0');
+  assert.equal(selector.value,'3');
 });

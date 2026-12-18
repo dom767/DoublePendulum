@@ -267,7 +267,7 @@ test('GPUBackend supports first-flip, sensitivity twin perturbation, custom dt, 
     assert.equal(pipelinesUsed.at(-1), 'flip');
     await gpu.readColours(MAP_METRICS['first-flip'].mode, 2000);
     const colParams = writes.filter(w => w.buffer === gpu.colourParams).at(-1).data;
-    assert.deepEqual(Array.from(colParams), [1, 2000, 0, 0]);
+    assert.deepEqual(Array.from(colParams), [1, 2000, 3, 0]);
 
     dispatches.length = 0;
     gpu.resetMetricStates(init, 'sensitivity');

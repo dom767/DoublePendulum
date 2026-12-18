@@ -1,4 +1,4 @@
-import { getPalette, setPalette } from './render/palettes.js';
+import { DEFAULT_PALETTE, getPalette, setPalette } from './render/palettes.js';
 import { defaultTimeline } from './story/default-timeline.js';
 import { compileTimeline } from './story/timeline.js';
 import { StoryPlayer } from './story/player.js';
@@ -266,7 +266,7 @@ function loadShareHash(hash) {
 form.addEventListener('submit',e=>{e.preventDefault();restart();});
 element('defaults').addEventListener('click',()=>{
   timelinePoints=defaultTimeline.map(point=>({...point}));timeline=compileTimeline(timelinePoints);timelineUI.render(timeline);
-  setPalette(0);input('colour-palette').value='0';drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
+  setPalette(DEFAULT_PALETTE);input('colour-palette').value=String(DEFAULT_PALETTE);drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);

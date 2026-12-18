@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PALETTES, setPalette } from '../src/render/palettes.js';
+import { DEFAULT_PALETTE, PALETTES, getPalette, setPalette } from '../src/render/palettes.js';
 import { angleRGB, writeAnglePixels } from '../src/render/angle-colour.js';
 
 test('all seven palettes are distinct, bounded, periodic and match packed pixels',()=>{
+  assert.equal(getPalette(),DEFAULT_PALETTE);
+  assert.equal(DEFAULT_PALETTE,3);
   try {
     const signatures=[];
     for(let palette=0;palette<PALETTES.length;palette++) {
@@ -22,5 +24,5 @@ test('all seven palettes are distinct, bounded, periodic and match packed pixels
     assert.equal(new Set(signatures).size,7);
     setPalette(0);
     assert.deepEqual(angleRGB(0,0),[255,159,159]);
-  } finally { setPalette(0); }
+  } finally { setPalette(DEFAULT_PALETTE); }
 });

@@ -8,7 +8,8 @@ export const PALETTES = [
   {name:'Inferno',stops:[[0,0,4],[87,16,110],[188,55,84],[249,142,9],[252,255,164]]},
   {name:'Blue-white-red',stops:[[49,54,149],[116,173,209],[247,247,247],[244,109,67],[165,0,38]]}
 ];
-let palette=0;
+export const DEFAULT_PALETTE=3;
+let palette=DEFAULT_PALETTE;
 export function getPalette() { return palette; }
 /** @param {number} index */
 export function setPalette(index) {
