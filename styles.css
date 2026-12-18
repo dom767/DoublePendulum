@@ -99,3 +99,7 @@ body.panel-open .story-mode #view-status { visibility: visible; }
 
 .map-point-stats { display: flex; justify-content: space-between; gap: .75rem; }
 #map-point-steps { text-align: right; }
+
+.map-point-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#map-point-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; background: transparent; }
+#map-point-close:hover { background: var(--bg-raised-hover); }
