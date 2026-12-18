@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPixelField, sampleField, MAP_STEPS, DEG, presets } from '../src/physics/ensemble.js';
+import { createPixelField, sampleField, prepareMapStates, mapPointInBounds, MAP_STEPS, DEG, presets } from '../src/physics/ensemble.js';
 import { zoomDomain, panDomain, wrap180 } from '../src/physics/domain-view.js';
 import { MapRunner } from '../src/maps/runner.js';
 import { FieldView } from '../src/views/field.js';
@@ -80,4 +80,24 @@ test('GPU colour path resizes with rectangular fields and advances in place',asy
   } finally {
     globalThis.GPUBufferUsage=originals.GPUBufferUsage;globalThis.GPUMapMode=originals.GPUMapMode;
   }
+});
+
+
+test('map bounds include the edges and zero only points outside either starting-angle axis',()=>{
+  assert.equal(mapPointInBounds(Math.PI,-Math.PI),true);
+  assert.equal(mapPointInBounds(Math.PI+1e-9,0),false);
+  assert.equal(mapPointInBounds(0,-Math.PI-1e-9),false);
+  const initial=new Float32Array([Math.PI,-Math.PI,0,0, 4,0,0,0, 0,-4,0,0, 0,0,0,0]);
+  const prepared=prepareMapStates(initial);
+  assert.deepEqual(Array.from(prepared.excluded),[0,1,1,0]);
+  assert.deepEqual(prepared.states.slice(0,4),initial.slice(0,4));
+  assert.ok(prepared.states.slice(4).every(x=>x===0));
+  assert.equal(initial[4],4,'Sampling remains unchanged for point identification');
+});
+
+test('panning and cursor zoom preserve positions outside the angle square',()=>{
+  const start={center1:170,center2:-170,span1:360,span2:360};
+  const outside=panDomain(start,-1,-1);
+  assert.equal(outside.center1,530);assert.equal(outside.center2,-530);
+  assert.deepEqual(zoomDomain(outside,.5,.5,.5),{...outside,span1:180,span2:180});
 });

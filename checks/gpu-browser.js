@@ -84,11 +84,23 @@ try {
   const afterPreview=await gpu.readColours(MAP_METRICS.sensitivity.mode,MAP_STEPS);
   assert(afterPreview.every((value,i)=>value===beforePreview[i]),'Point preview leaves static map buffers unchanged');
   point.destroy();
+  // Exclusion depends on initial coordinates, never the subsequently rotating angles.
+  for(const metric of /** @type {import('../src/maps/metrics.js').MapMetricId[]} */ (['final-angle','first-flip','sensitivity'])) {
+    const initial=new Float32Array([4,0,0,0,0,-4,0,0,.2,.3,0,0,Math.PI,-Math.PI,0,0]);
+    gpu.resetMetricStates(initial,metric);
+    await gpu.advanceMetricInPlace(16,defaults,metric,1/240,0);
+    const boundsColours=await gpu.readColours(MAP_METRICS[metric].mode,MAP_STEPS);
+    assert(boundsColours.slice(0,8).every((v,i)=>v===[20,24,36,255][i%4]),'Outside starts use fixed colour for '+metric);
+    const actual=await gpu.advance(0,defaults);
+    assert(actual.slice(0,8).every(v=>v===0),'Outside starts return zero angles and velocities');
+    assert(actual[8]!==initial[8],'Valid starts continue integrating');
+    assert(actual[12]!==0,'Closed +/-PI endpoints remain valid');
+  }
   const pixelStart=performance.now();
   gpu.resetStates(rect.initial);
   await gpu.advanceInPlace(32,defaults);
   await gpu.readColours(0,MAP_STEPS);
   const pixelMs=performance.now()-pixelStart;
-  output.textContent=`PASS: GPU agreement ${error.toExponential(3)} rad or rad/s; 120 s max energy drift ${max.toExponential(3)} J; equilibrium, restart, zero length, growth; all 36 grid cells match isolated runs; frame grouping and retained initial conditions; 160×160 field (32 steps plus readback: ${denseMs.toFixed(1)} ms); 64×48 map ${MAP_STEPS} steps, tile-order match, isolated point preview, first-flip, sensitivity, and 1/960 s candidate-region check (32-step colour sample: ${pixelMs.toFixed(1)} ms). Timings exclude full-canvas drawing and are not a recording frame-rate benchmark.`;
+  output.textContent=`PASS: GPU agreement ${error.toExponential(3)} rad or rad/s; 120 s max energy drift ${max.toExponential(3)} J; equilibrium, restart, zero length, growth; all 36 grid cells match isolated runs; frame grouping and retained initial conditions; 160×160 field (32 steps plus readback: ${denseMs.toFixed(1)} ms); 64×48 map ${MAP_STEPS} steps, tile-order match, outside-domain masking, isolated point preview, first-flip, sensitivity, and 1/960 s candidate-region check (32-step colour sample: ${pixelMs.toFixed(1)} ms). Timings exclude full-canvas drawing and are not a recording frame-rate benchmark.`;
   gpu.device.destroy();
 } catch(error) {output.textContent=`FAIL: ${error instanceof Error?error.message:String(error)}`;}

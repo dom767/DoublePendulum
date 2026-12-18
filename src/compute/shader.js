@@ -2,6 +2,7 @@ export const shader = /* wgsl */ `
 struct Params { lengths: vec4f, values: vec4f }
 @group(0) @binding(0) var<storage, read_write> states: array<vec4f>;
 @group(0) @binding(1) var<uniform> p: Params;
+@group(0) @binding(2) var<storage, read> excluded: array<u32>;
 fn derivative(s: vec4f) -> vec4f {
  let l1=p.lengths.x; let l2=p.lengths.y; let m1=p.lengths.z; let m2=p.lengths.w; let g=9.81;
  if (l2 == 0.0) { let acc=-g/l1*sin(s.x); return vec4f(s.z,s.z,acc,acc); }
@@ -12,6 +13,7 @@ fn derivative(s: vec4f) -> vec4f {
 }
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
  if (id.x >= arrayLength(&states)) { return; }
+ if (excluded[id.x] != 0u) { return; }
  var s=states[id.x]; let h=p.values.x;
  for(var i=0u; i<u32(p.values.y); i++) {
   let a=derivative(s); let b=derivative(s+h*0.5*a); let c=derivative(s+h*0.5*b); let d=derivative(s+h*c);

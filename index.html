@@ -42,7 +42,7 @@
           <p class="hint">Metric and preview apply immediately. Δt, domain, lengths and masses apply with Apply and restart.</p>
         </div>
         <label>Starting domain<select id="field-domain-preset"><option value="full">Full angle domain</option><option value="neighbourhood">Neighbourhood · 20°</option><option value="nearby">Nearly identical · 0.02°</option><option value="custom">Custom domain</option></select></label>
-        <div class="pair"><label>θ₁ centre (°)<input id="field-center1" type="number" min="-180" max="180" step="any" value="0" required></label><label>θ₂ centre (°)<input id="field-center2" type="number" min="-180" max="180" step="any" value="0" required></label></div>
+        <div class="pair"><label>θ₁ centre (°)<input id="field-center1" type="number" step="any" value="0" required></label><label>θ₂ centre (°)<input id="field-center2" type="number" step="any" value="0" required></label></div>
         <div class="pair"><label>θ₁ span (°)<input id="field-span1" type="number" min="0.0001" max="360" step="any" value="360" required></label><label>θ₂ span (°)<input id="field-span2" type="number" min="0.0001" max="360" step="any" value="360" required></label></div>
         <p>One simulation per CSS pixel of the full view canvas. Wheel zooms at the cursor; drag pans; two fingers pinch and pan. Tap a point for an animated preview. Zoom and pan resample and recompute rather than magnifying a finished bitmap. Fixed lengths only.</p>
       </div>

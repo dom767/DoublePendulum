@@ -5,6 +5,7 @@ struct Params { lengths: vec4f, values: vec4f }
 @group(0) @binding(0) var<storage, read_write> states: array<vec4f>;
 @group(0) @binding(1) var<uniform> p: Params;
 @group(0) @binding(2) var<storage, read_write> flipSteps: array<u32>;
+@group(0) @binding(3) var<storage, read> excluded: array<u32>;
 const PI: f32 = 3.141592653589793;
 const TAU: f32 = 6.283185307179586;
 fn derivative(s: vec4f) -> vec4f {
@@ -17,6 +18,7 @@ fn derivative(s: vec4f) -> vec4f {
 }
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
  if (id.x >= arrayLength(&states)) { return; }
+ if (excluded[id.x] != 0u) { return; }
  var s=states[id.x];
  var flip=flipSteps[id.x];
  let h=p.values.x;

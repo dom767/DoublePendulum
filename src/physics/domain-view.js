@@ -1,4 +1,4 @@
-/** Angle-domain pan/zoom. Spans stay in (0, 360]; centres wrap to (−180, 180].
+/** Angle-domain pan/zoom. Spans stay in (0, 360]; centres do not wrap.
  * Zooming resamples later; it never magnifies a finished bitmap. */
 
 /** @param {number} degrees */
@@ -15,7 +15,7 @@ export function zoomDomain(domain,factor,u,v) {
   const span1=Math.min(360,Math.max(1e-4,domain.span1*factor));
   const span2=Math.min(360,Math.max(1e-4,domain.span2*factor));
   const t1=span1/domain.span1,t2=span2/domain.span2;
-  return {center1:wrap180(focus1+(domain.center1-focus1)*t1),center2:wrap180(focus2+(domain.center2-focus2)*t2),span1,span2};
+  return {center1:focus1+(domain.center1-focus1)*t1,center2:focus2+(domain.center2-focus2)*t2,span1,span2};
 }
 
 /** @param {import('./ensemble.js').AngleDomain} domain
@@ -23,5 +23,5 @@ export function zoomDomain(domain,factor,u,v) {
  * @param {number} dv fraction of span₂ (drag down → positive centre shift for upward θ₂) */
 export function panDomain(domain,du,dv) {
   if(![du,dv].every(Number.isFinite)) throw new Error('Invalid pan.');
-  return {...domain,center1:wrap180(domain.center1-du*domain.span1),center2:wrap180(domain.center2+dv*domain.span2)};
+  return {...domain,center1:domain.center1-du*domain.span1,center2:domain.center2+dv*domain.span2};
 }

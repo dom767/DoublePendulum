@@ -64,3 +64,20 @@ export function cellInitial(field,index) {
   if(!Number.isInteger(index)||index<0||index>=field.width*field.height) throw new Error('Invalid cell.');
   return field.initial.slice(index*4,index*4+4);
 }
+
+/** Whether both starting angles lie in the closed map square.
+ * @param {number} a @param {number} b @param {number} [limit] */
+export function mapPointInBounds(a,b,limit=Math.PI) {
+  return Math.abs(a)<=limit&&Math.abs(b)<=limit;
+}
+/** Preserve pixel ordering while masking excluded starts. Float32 endpoints include +/-PI.
+ * @param {Float32Array} initial */
+export function prepareMapStates(initial) {
+  const states=initial.slice(),excluded=new Uint32Array(initial.length/4);
+  for(let i=0;i<excluded.length;i++) {
+    if(!mapPointInBounds(initial[i*4],initial[i*4+1],Math.fround(Math.PI))) {
+      excluded[i]=1;states.fill(0,i*4,i*4+4);
+    }
+  }
+  return {states,excluded};
+}

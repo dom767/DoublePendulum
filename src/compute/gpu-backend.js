@@ -1,3 +1,4 @@
+import { prepareMapStates } from '../physics/ensemble.js';
 import { getPalette } from '../render/palettes.js';
 import { shader } from './shader.js';
 import { flipShader } from './flip-shader.js';
@@ -27,7 +28,8 @@ export class GPUBackend {
         {binding:1,resource:{buffer:this.colour}},
         {binding:2,resource:{buffer:this.colourParams}},
         {binding:3,resource:{buffer:this.flip||this.dummyFlip}},
-        {binding:4,resource:{buffer:this.twin||this.dummyTwin}}
+        {binding:4,resource:{buffer:this.twin||this.dummyTwin}},
+        {binding:5,resource:{buffer:this.excluded}}
       ]
     });
   }
@@ -35,15 +37,16 @@ export class GPUBackend {
   resize(count) {
     if(!Number.isInteger(count)||count<1||count>this.maxCount) throw new Error(`Invalid ensemble size (1…${this.maxCount}).`);
     this.state?.destroy(); this.read?.destroy(); this.colour?.destroy(); this.colourRead?.destroy();
-    this.flip?.destroy(); this.twin?.destroy();
+    this.flip?.destroy(); this.twin?.destroy(); this.excluded?.destroy();
     this.flip=null; this.flipCount=0; this.flipBind=null;
     this.twin=null; this.twinCount=0; this.twinBind=null;
     this.count=count;
+    this.excluded=this.device.createBuffer({size:count*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
     this.state=this.device.createBuffer({size:count*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC});
     this.read=this.device.createBuffer({size:count*16,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
     this.colour=this.device.createBuffer({size:count*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
     this.colourRead=this.device.createBuffer({size:count*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
-    this.bind=this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:this.state}},{binding:1,resource:{buffer:this.params}}]});
+    this.bind=this.device.createBindGroup({layout:this.pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:this.state}},{binding:1,resource:{buffer:this.params}},{binding:2,resource:{buffer:this.excluded}}]});
     this.rebuildColourBind();
   }
   /** Lazily allocate auxiliary storage buffers only for the active map metric.
@@ -59,7 +62,8 @@ export class GPUBackend {
         entries:[
           {binding:0,resource:{buffer:this.state}},
           {binding:1,resource:{buffer:this.params}},
-          {binding:2,resource:{buffer:this.flip}}
+          {binding:2,resource:{buffer:this.flip}},
+          {binding:3,resource:{buffer:this.excluded}}
         ]
       });
       this.rebuildColourBind();
@@ -69,14 +73,14 @@ export class GPUBackend {
       this.twinCount=this.count;
       this.twinBind=this.device.createBindGroup({
         layout:this.pipeline.getBindGroupLayout(0),
-        entries:[{binding:0,resource:{buffer:this.twin}},{binding:1,resource:{buffer:this.params}}]
+        entries:[{binding:0,resource:{buffer:this.twin}},{binding:1,resource:{buffer:this.params}},{binding:2,resource:{buffer:this.excluded}}]
       });
       this.rebuildColourBind();
     }
   }
   fork() { return new GPUBackend(this.device,this.pipeline,this.colourPipeline,this.flipPipeline); }
   destroy() {
-    for(const buffer of [this.state,this.read,this.colour,this.colourRead,this.flip,this.twin,this.params,this.colourParams,this.dummyFlip,this.dummyTwin])buffer?.destroy();
+    for(const buffer of [this.state,this.excluded,this.read,this.colour,this.colourRead,this.flip,this.twin,this.params,this.colourParams,this.dummyFlip,this.dummyTwin])buffer?.destroy();
   }
   static async create() {
     if (!navigator.gpu) throw new Error('WebGPU is required. Open localhost in a recent Chrome or Edge with hardware acceleration enabled.');
@@ -103,23 +107,26 @@ export class GPUBackend {
   }
   /** @param {number} a @param {number} b */
   reset(a,b) { this.resetStates(new Float32Array([a,b,0,0,a+0.0001,b,0,0])); }
-  /** @param {Float32Array} states */
-  resetStates(states) {
+  /** @param {Float32Array} states @param {boolean} [clipMap] */
+  resetStates(states,clipMap=false) {
     if(states.length%4 || !states.every(Number.isFinite)) throw new Error('Invalid ensemble states.');
     if(states.length/4!==this.count) this.resize(states.length/4);
-    this.device.queue.writeBuffer(this.state,0,states);
+    const prepared=clipMap?prepareMapStates(states):{states,excluded:new Uint32Array(this.count)};
+    this.activeCount=this.count-prepared.excluded.reduce((sum,value)=>sum+value,0);
+    this.device.queue.writeBuffer(this.excluded,0,prepared.excluded);
+    this.device.queue.writeBuffer(this.state,0,prepared.states);
   }
   /** Reset states plus auxiliary GPU buffers for the requested fixed-duration map metric.
    * @param {Float32Array} states @param {import('../maps/metrics.js').MapMetricId} metric */
   resetMetricStates(states, metric) {
-    this.resetStates(states);
+    this.resetStates(states,true);
     if(metric==='first-flip') {
       this.ensureMetricBuffers('first-flip');
       if(this.flip) this.device.queue.writeBuffer(this.flip,0,new Uint32Array(this.count));
     } else if(metric==='sensitivity') {
       this.ensureMetricBuffers('sensitivity');
-      const twin=states.slice();
-      for(let i=0;i<twin.length;i+=4) twin[i]+=SENSITIVITY_EPSILON;
+      const prepared=prepareMapStates(states),twin=prepared.states;
+      for(let i=0;i<twin.length;i+=4)if(!prepared.excluded[i/4])twin[i]+=SENSITIVITY_EPSILON;
       if(this.twin) this.device.queue.writeBuffer(this.twin,0,twin);
     }
   }
@@ -180,7 +187,7 @@ export class GPUBackend {
   /** Advance on the GPU only; caller paints via readColours().
    * @param {number} count @param {{l1:number,l2:number,m1:number,m2:number}} p @param {number} [dt] */
   async advanceInPlace(count,p,dt = DT) {
-    if(count<=0) return;
+    if(count<=0||this.activeCount===0) return;
     this.writeParams(p,count,dt);
     this.submitStepsOnly();
   }
@@ -188,7 +195,7 @@ export class GPUBackend {
    * @param {number} count @param {{l1:number,l2:number,m1:number,m2:number}} p
    * @param {import('../maps/metrics.js').MapMetricId} metric @param {number} [dt] @param {number} [stepOffset] */
   async advanceMetricInPlace(count,p,metric,dt = DT,stepOffset = 0) {
-    if(count<=0) return;
+    if(count<=0||this.activeCount===0) return;
     if(metric==='first-flip') {
       this.ensureMetricBuffers('first-flip');
       if(!this.flipPipeline || !this.flipBind) throw new Error('First-flip GPU pipeline is unavailable.');

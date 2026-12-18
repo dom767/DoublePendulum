@@ -476,7 +476,7 @@ function resampleField(domain) {
   if(fieldRun==='map') {
     startMapJob();
   } else {
-    backend.resetStates(ensemble.initial);
+    backend.resetStates(ensemble.initial,true);
     states=ensemble.initial.slice();
     fieldView.clear();
   }
@@ -687,7 +687,7 @@ async function frame(now) {
         p=config.p;grow=config.grow;mode=config.mode;ensemble=config.ensemble;fieldRun=config.fieldRun;
         mapMetric=config.metric;mapSteps=config.mapSteps;mapDtDenom=config.mapDtDenom;mapPreview=config.mapPreview;
         singleInitial=[config.a,config.b];
-        if(mode==='grid'||(mode==='field'&&fieldRun==='animate')){backend.resetStates(ensemble.initial);states=ensemble.initial.slice();fieldColours=null;}
+        if(mode==='grid'||(mode==='field'&&fieldRun==='animate')){backend.resetStates(ensemble.initial,mode==='field');states=ensemble.initial.slice();fieldColours=null;}
         else if(mode==='field'&&fieldRun==='map'){fieldColours=null;}
         else {backend.reset(config.a,config.b);states=new Float32Array([config.a,config.b,0,0,config.a+.0001,config.b,0,0]);}
         if(mode==='field'&&fieldRun==='map') startMapJob();

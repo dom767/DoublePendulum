@@ -50,9 +50,9 @@ test('replacing a point during readback discards stale state and releases retire
   const inspector=new MapInspector({panel:/** @type {any} */(node),canvas:/** @type {any} */(canvas),angles:/** @type {any} */({...node}),clock:/** @type {any} */({...node}),onError:error=>{throw error;}});
   try {
     inspector.open(source,1,2,{l1:1,l2:1,m1:1,m2:1});const work=inspector.tick(.1,false,1);
-    inspector.open(source,3,4,{l1:1,l2:1,m1:1,m2:1});
+    inspector.open(source,3,2.5,{l1:1,l2:1,m1:1,m2:1});
     assert.ok(resolveRead);resolveRead(new Float32Array([9,9,9,9]));await work;
     assert.equal(inspector.states[0],3);assert.equal(inspector.steps,0);assert.equal(backends[0].destroyed,true);
-    await inspector.tick(0,true,1);assert.equal(inspector.states[1],4);inspector.close();assert.equal(backends[1].destroyed,true);
+    await inspector.tick(0,true,1);assert.equal(inspector.states[1],2.5);inspector.close();assert.equal(backends[1].destroyed,true);
   } finally {globalThis.devicePixelRatio=previous;}
 });

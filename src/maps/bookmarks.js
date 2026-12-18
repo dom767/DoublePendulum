@@ -1,5 +1,4 @@
 import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS, MIN_MAP_STEPS, MAX_MAP_STEPS, isValidMetric, isValidDtDenom } from './metrics.js';
-import { wrap180 } from '../physics/domain-view.js';
 
 export const BOOKMARK_STORAGE_KEY = 'double-pendulum:bookmarks:v1';
 
@@ -23,7 +22,7 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
   Object.freeze({
     id: 'builtin:full',
     name: 'Full angle domain · final angles',
-    note: 'Full −180°…+180° torus after N = 2000 steps at Δt = 1/240 s.',
+    note: 'Full −180°…+180° square after N = 2000 steps at Δt = 1/240 s.',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 360, span2: 360 },
     steps: DEFAULT_MAP_STEPS,
@@ -106,7 +105,7 @@ function normaliseSaved(raw) {
     id: raw.id,
     name: raw.name.trim().slice(0, 60),
     builtin: false,
-    domain: { center1: wrap180(d.center1), center2: wrap180(d.center2), span1: d.span1, span2: d.span2 },
+    domain: { center1: d.center1, center2: d.center2, span1: d.span1, span2: d.span2 },
     steps: DEFAULT_MAP_STEPS,
     note:steps!==DEFAULT_MAP_STEPS?'Legacy bookmark normalized to 2,000 steps.':raw.note,
     dtDenom: raw.dtDenom,

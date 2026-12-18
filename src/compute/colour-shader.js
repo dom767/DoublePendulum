@@ -8,6 +8,7 @@ export const colourShader = /* wgsl */ `
 @group(0) @binding(2) var<uniform> cp: vec4u;
 @group(0) @binding(3) var<storage, read> flipSteps: array<u32>;
 @group(0) @binding(4) var<storage, read> twinStates: array<vec4f>;
+@group(0) @binding(5) var<storage, read> excluded: array<u32>;
 ${paletteWGSL}
 fn pack(rgb: vec3f) -> u32 {
   let r=u32(clamp(rgb.x,0.0,1.0)*255.0+0.5);
@@ -43,6 +44,9 @@ fn sensitivityColour(s: vec4f, t: vec4f) -> vec3f {
 }
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= arrayLength(&states)) { return; }
+  if (excluded[id.x] != 0u) {
+    colours[id.x]=pack(vec3f(20.0,24.0,36.0)/255.0); return;
+  }
   let s=states[id.x];
   var rgb: vec3f;
   if (cp.x == 1u) {

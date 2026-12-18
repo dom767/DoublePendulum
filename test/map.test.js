@@ -276,6 +276,19 @@ test('GPUBackend supports first-flip, sensitivity twin perturbation, custom dt, 
     assert.equal(twinWrite[1], init[1]);
     await gpu.advanceMetricInPlace(25, defaults, 'sensitivity', DT, 0);
     assert.deepEqual(dispatches, [1, 1], 'Sensitivity dispatches both reference and twin ensembles');
+    const outside=new Float32Array([4,0,0,0,0,-4,0,0,0,0,0,0]);
+    gpu.resetMetricStates(outside,'sensitivity');
+    assert.deepEqual(Array.from(writes.filter(w=>w.buffer===gpu.excluded).at(-1).data),[1,1,0]);
+    assert.ok(writes.filter(w=>w.buffer===gpu.state).at(-1).data.slice(0,8).every(x=>x===0));
+    const maskedTwin=writes.filter(w=>w.buffer===gpu.twin).at(-1).data;
+    assert.ok(maskedTwin.slice(0,8).every(x=>x===0));
+    assert.ok(maskedTwin[8]>0,'Valid equilibrium still gets a divergence twin');
+    gpu.resetMetricStates(new Float32Array([4,0,0,0]),'final-angle');
+    dispatches.length=0;await gpu.advanceMetricInPlace(2000,defaults,'final-angle');
+    assert.equal(dispatches.length,0,'Entirely excluded tiles skip integration dispatches');
+    gpu.resetStates(new Float32Array([4,0,0,0]));
+    assert.equal(writes.filter(w=>w.buffer===gpu.excluded).at(-1).data[0],0,'Single/grid resets remove the map mask');
+
   } finally {
     globalThis.GPUBufferUsage = originals.GPUBufferUsage;
     globalThis.GPUMapMode = originals.GPUMapMode;
@@ -311,4 +324,14 @@ test('queued map batches stop after cancellation between dispatches', async () =
     commitTile(){assert.fail('Cancelled work must not commit');}
   },generation,64);
   assert.equal(result,false);assert.equal(dispatches,1);
+});
+
+
+test('share links preserve map views beyond the canonical angle square',()=>{
+  const decoded=decodeShareHash('#v=1&mode=field&run=map&c1=530&c2=-530');
+  assert.ok(decoded&&decoded.ok);
+  assert.equal(decoded.state.domain.center1,530);
+  assert.equal(decoded.state.domain.center2,-530);
+  const again=decodeShareHash(encodeShareHash(decoded.state));
+  assert.ok(again&&again.ok);assert.deepEqual(again.state.domain,decoded.state.domain);
 });

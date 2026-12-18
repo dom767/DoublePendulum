@@ -57,3 +57,15 @@ test('live preview catches up while paused and follows completed map steps witho
   await inspector.tick(1,false,1,1400);
   assert.equal(inspector.steps,1317);
 });
+
+
+test('outside point previews remain at zero angles without allocating or advancing GPU state',async()=>{
+  const {inspector,calls,ui}=preview();
+  inspector.open({fork(){assert.fail('Outside points need no GPU simulation');}},Math.PI+.1,0,{l1:1,l2:1,m1:1,m2:1});
+  await inspector.tick(100,false,1);
+  assert.deepEqual(Array.from(inspector.states),[0,0,0,0]);
+  assert.equal(calls.length,0);assert.equal(inspector.steps,0);
+  assert.match(ui.clock.textContent,/Outside map bounds/);
+  inspector.restart();await inspector.tick(100,false,1,5000);
+  assert.equal(inspector.steps,0);assert.equal(inspector.ghost,null);
+});

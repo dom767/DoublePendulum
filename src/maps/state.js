@@ -30,8 +30,8 @@ export function encodeShareHash(state) {
       params.set('dt', String(state.dtDenom));
     }
   }
-  params.set('c1', cleanNum(wrap180(state.domain.center1)));
-  params.set('c2', cleanNum(wrap180(state.domain.center2)));
+  params.set('c1', cleanNum(state.mode==='field'?state.domain.center1:wrap180(state.domain.center1)));
+  params.set('c2', cleanNum(state.mode==='field'?state.domain.center2:wrap180(state.domain.center2)));
   params.set('s1', cleanNum(state.domain.span1));
   params.set('s2', cleanNum(state.domain.span2));
   params.set('l1', cleanNum(state.p.l1));
@@ -80,8 +80,8 @@ export function decodeShareHash(hash) {
   if (!isValidDtDenom(dtDenom)) {
     return { ok: false, error: 'Unsupported shared timestep Δt.' };
   }
-  const center1 = readRange(params.get('c1'), -360, 360, 0);
-  const center2 = readRange(params.get('c2'), -360, 360, 0);
+  const center1 = readRange(params.get('c1'), -Number.MAX_VALUE, Number.MAX_VALUE, 0);
+  const center2 = readRange(params.get('c2'), -Number.MAX_VALUE, Number.MAX_VALUE, 0);
   const span1 = readRange(params.get('s1'), 1e-4, 360, 360);
   const span2 = readRange(params.get('s2'), 1e-4, 360, 360);
   const l1 = readRange(params.get('l1'), 0.2, 3, 1);
@@ -100,7 +100,7 @@ export function decodeShareHash(hash) {
       metric: metricRaw,
       steps:DEFAULT_MAP_STEPS,
       dtDenom,
-      domain: { center1: wrap180(center1), center2: wrap180(center2), span1, span2 },
+      domain: { center1: modeRaw==='field'?center1:wrap180(center1), center2: modeRaw==='field'?center2:wrap180(center2), span1, span2 },
       p: { l1, l2, m1, m2 }
     }
   };
