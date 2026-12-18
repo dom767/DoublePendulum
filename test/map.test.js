@@ -79,7 +79,7 @@ test('tile order and zoom history do not affect fixed-duration map results', () 
 
 test('progressive tiled MapRunner marks previews distinctly, delivers all N steps, and blocks stale overwrites', async () => {
   const runner = new MapRunner();
-  assert.deepEqual(previewSize(400, 200), { width: 100, height: 50 });
+  assert.deepEqual(previewSize(400, 200), { width: 200, height: 100 });
   assert.equal(previewSize(100, 100), null);
 
   const gen1 = runner.begin({ width: 400, height: 200, target: 300, dtDenom: 480, metric: 'first-flip', preview: true, maxTilePixels: 40_000 });

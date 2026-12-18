@@ -3,7 +3,7 @@ import { MAP_STEPS } from '../physics/ensemble.js';
 
 export const DEFAULT_TILE_PIXELS = 131_072;
 export const PREVIEW_THRESHOLD_PIXELS = 40_000;
-export const PREVIEW_SCALE = 4;
+export const PREVIEW_SCALE = 2;
 
 /** @typedef {'top-to-bottom'|'bottom-to-top'|'centre-out'} TileOrder */
 /** @typedef {{rowStart:number,rowEnd:number,width:number,height:number,offset:number,count:number,done:number,isPreview:boolean}} MapTile */

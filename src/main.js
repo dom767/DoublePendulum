@@ -587,7 +587,7 @@ function updateMapProgress() {
   } else if(mapRunner.phase==='preview') {
     const pct=Math.round(mapRunner.previewProgress*100);
     renderFill.style.width=`${pct}%`;
-    renderLabel.textContent=`Preview (¼×) · ${mapRunner.previewTile?.done??0} / ${mapRunner.target} steps`;
+    renderLabel.textContent=`Preview (½×) · ${mapRunner.previewTile?.done??0} / ${mapRunner.target} steps`;
   } else {
     const pct=Math.round(mapRunner.progress*100);
     renderFill.style.width=`${pct}%`;
@@ -603,11 +603,11 @@ function paintField() {
     if(mapRunner.complete) {
       caption=`${ensemble.width}×${ensemble.height} fixed-duration map`;
     } else if(mapRunner.phase==='preview') {
-      caption=`Computing coarse ¼× preview…`;
-      previewBadge='PREVIEW · ¼×';
+      caption=`Computing coarse ½× preview…`;
+      previewBadge='PREVIEW · ½×';
     } else {
       caption=`Full ${ensemble.width}×${ensemble.height} map · ${Math.round(mapRunner.progress*100)}%`;
-      previewBadge=mapRunner.previewReady?'PREVIEW · ¼×':'PREVIEW';
+      previewBadge=mapRunner.previewReady?'PREVIEW · ½×':'PREVIEW';
     }
     fieldView.draw(null,ensemble.width,ensemble.height,ensemble.domain,caption,
       {isPreview:mapRunner.isPreview,previewBadge,detailLine:detail,probe:fieldProbe});
@@ -709,7 +709,7 @@ async function frame(now) {
           if(resetPending)return;
           if(!panMoved) paintField();
           const T=physicalDuration(mapRunner.target,mapRunner.dtDenom);
-          const stateTag=mapRunner.complete?'complete':mapRunner.phase==='preview'?'preview ¼×':`preview ${Math.round(mapRunner.progress*100)}%`;
+          const stateTag=mapRunner.complete?'complete':mapRunner.phase==='preview'?'preview ½×':`preview ${Math.round(mapRunner.progress*100)}%`;
           status.textContent=`WebGPU · ${ensemble.width}×${ensemble.height} pixels · ${MAP_METRICS[mapMetric].shortLabel} · N = ${mapRunner.target} · Δt = ${formatDt(mapRunner.dtDenom)} · T = ${T.toFixed(3)} s · ${stateTag}`;
           return;
         }
