@@ -34,7 +34,7 @@ build-time `devDependency`).
 
 | Action | What it does |
 |---|---|
-| **Run Local** (`RunLocal.cmd`) | Starts `StartServer.cmd` independently of the dashboard action, serving the working tree after the action exits. Waits for HTTP readiness and prints the process ID and stop command. |
+| **Run Local** (`RunLocal.cmd`) | Opens `StartServer.cmd` in an independent visible command prompt that survives the dashboard action. Waits for HTTP readiness; close that window to stop the server. Further clicks reuse the running server and open its URL. |
 | **Deploy Local** (`DeployLocal.cmd`) | Packages `Export/Local` as `0.0.C`, replaces that local folder, and serves it in its own window. |
 | **Deploy Prod** (`DeployProd.cmd`) | Claims N, packages `Export/VersionN` as `0.N.C`, uploads assets first and HTML last, then verifies the live asset-version global. Humans only. |
 

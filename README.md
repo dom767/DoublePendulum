@@ -6,7 +6,7 @@ A browser experiment about deterministic motion and chaos, progressing from a si
 
 Install Node.js 20 or later, double-click `StartServer.cmd`, and open the printed localhost URL. The default is http://127.0.0.1:8093; `PORT` overrides it. Close the server window or press Ctrl+C to stop. Alternatively, `npm start` serves the same source files. Internet access is optional for fonts.
 
-`RunLocal.cmd` (including the AgentController Run Local action) starts an independent background server and returns after the URL responds. The server survives action completion; the action prints its process ID and a `taskkill /PID <id> /T /F` command to stop it. `StartServer.cmd` and `npm start` stay in the foreground instead.
+`RunLocal.cmd` (including the AgentController Run Local action) opens an independent **DoublePendulum local server (port)** command prompt and returns after the URL responds. The server survives action completion; close that command prompt to stop it. Clicking Run Local again reuses the running server and opens its URL without another server window. `StartServer.cmd` and `npm start` run in their current console instead.
 
 Packaged local and production builds use `DeployLocal.cmd` and `DeployProd.cmd` (humans only for prod). See [deploy.md](deploy.md).
 
