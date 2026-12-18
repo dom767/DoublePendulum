@@ -1,3 +1,4 @@
+import { MapPreviews } from './ui/map-previews.js';
 import { setupPanelDrag } from './ui/panel-drag.js';
 import { DEFAULT_PALETTE, getPalette, setPalette } from './render/palettes.js';
 import { defaultTimeline } from './story/default-timeline.js';
@@ -34,7 +35,7 @@ const form=/** @type {HTMLFormElement} */(element('parameters'));
 const input=id=>/** @type {HTMLInputElement} */(element(id));
 const number=id=>Number(input(id).value);
 const canvas=/** @type {HTMLCanvasElement} */(element('view'));
-for(const [panel,header] of [['settings','settings-header'],['story-timeline','timeline-header'],['map-inspector','map-point-header'],['inspector','inspector-title']]) {
+for(const [panel,header] of [['settings','settings-header'],['story-timeline','timeline-header'],['inspector','inspector-title']]) {
   setupPanelDrag(element(panel),element(header),()=>({width:canvas.clientWidth,height:canvas.clientHeight}));
 }
 const view=new SingleView(canvas);
@@ -422,7 +423,7 @@ canvas.addEventListener('click',event=>{
 canvas.addEventListener('keydown',event=>{
   if(mode==='field') {
     const rect=canvas.getBoundingClientRect();
-    if(event.key==='Enter'){event.preventDefault();choosePoint(rect.left+rect.width/2,rect.top+rect.height/2);}
+    if(event.key==='Enter'){event.preventDefault();choosePoint(rect.left+rect.width/2,rect.top+rect.height/2,event.shiftKey);}
     const shifts={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]};
     if(event.key in shifts){event.preventDefault();const [x,y]=shifts[event.key];queuedDomain=panDomain(ensemble.domain,x,y);}
     if(event.key==='+'||event.key==='-'){event.preventDefault();queuedDomain=zoomDomain(ensemble.domain,event.key==='+'?.8:1.25,.5,.5);}
@@ -567,11 +568,29 @@ element('copy-share-link').addEventListener('click',async()=>{
     element('share-status').textContent=`Share hash: ${hash}`;
   }
 });
-const pointInspector=new MapInspector({panel:element('map-inspector'),
-  canvas:/** @type {HTMLCanvasElement} */(element('map-point-view')),
-  angles:element('map-point-angles'),clock:element('map-point-time'),stepCount:element('map-point-steps'),onError:fail});
-element('map-point-close').addEventListener('click',()=>{pointInspector.close();canvas.focus();});
-function choosePoint(x,y) {
+let pointPanelId=0;
+function makePointInspector(panel,original=false) {
+  const query=name=>original?element('map-point-'+name):panel.querySelector('.map-point-'+name);
+  const preview=new MapInspector({panel,canvas:/** @type {HTMLCanvasElement} */(query('view')),
+    angles:query('angles'),clock:query('time'),stepCount:query('steps'),onError:fail});
+  const disposeDrag=setupPanelDrag(panel,original?element('map-point-header'):panel.querySelector('.map-point-header'),()=>({width:canvas.clientWidth,height:canvas.clientHeight}));
+  query('close').addEventListener('click',()=>{pointInspector.closeOne(preview);canvas.focus();});
+  return {inspector:preview,remove:()=>{disposeDrag();panel.remove();}};
+}
+const pointInspector=new MapPreviews(makePointInspector(element('map-inspector'),true).inspector,()=>{
+  const panel=/** @type {HTMLElement} */(element('map-inspector').cloneNode(true));
+  const serial=++pointPanelId;
+  panel.id=`map-inspector-${serial}`;
+  for(const child of panel.querySelectorAll('[id]'))child.id+=`-${serial}`;
+  element('app').appendChild(panel);
+  const offset=24*(1+(serial-1)%6);
+  panel.style.position='fixed';panel.style.right='auto';panel.style.bottom='auto';
+  panel.style.width=`${Math.min(320,Math.max(1,canvas.clientWidth-16))}px`;
+  panel.style.left=`${Math.max(8,canvas.clientWidth-Math.min(320,canvas.clientWidth-16)-16-offset)}px`;
+  panel.style.top=`${Math.min(16+offset,Math.max(8,canvas.clientHeight-80))}px`;
+  return makePointInspector(panel);
+});
+function choosePoint(x,y,keep=false) {
   const hit=fieldView.hit(x,y);if(!hit||!backend)return;
   const [theta1,theta2]=pixelInitial(ensemble.width,ensemble.height,hit.row,hit.col,ensemble.domain);
   fieldProbe={theta1,theta2,u:hit.u,v:hit.v};updateProbeUI();
@@ -579,7 +598,7 @@ function choosePoint(x,y) {
     element('settings').classList.add('hidden');element('nav-scrim').classList.add('hidden');
     element('settings-toggle').setAttribute('aria-pressed','false');document.body.classList.toggle('panel-open',false);
   }
-  pointInspector.open(backend,theta1,theta2,p,fieldRun==='map'?{dt:1/mapDtDenom,ghostStep:mapSteps}:{});
+  pointInspector.open(backend,theta1,theta2,p,fieldRun==='map'?{dt:1/mapDtDenom,ghostStep:mapSteps}:{},keep);
   if(fieldRun==='map')setPaused(reducedMotion);
 }
 let queuedDomain=null,poseVersion=0,poseReset=false;

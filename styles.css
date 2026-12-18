@@ -71,12 +71,12 @@ body.panel-open .story-mode #view-status { visibility: visible; }
   body.panel-open #view-status { visibility: hidden; }
 }
 
-#map-inspector { border: 2px solid var(--border-strong); background: color-mix(in srgb, var(--bg-raised) 50%, transparent); backdrop-filter: blur(12px); left: auto; right: max(1rem, env(safe-area-inset-right)); width: 20rem; z-index: 3; }
-#map-point-view { display: block; width: 100%; height: auto; aspect-ratio: 1; flex-shrink: 0; }
+.map-inspector { border: 2px solid var(--border-strong); background: color-mix(in srgb, var(--bg-raised) 50%, transparent); backdrop-filter: blur(12px); left: auto; right: max(1rem, env(safe-area-inset-right)); width: 20rem; z-index: 3; }
+.map-point-view { display: block; width: 100%; height: auto; aspect-ratio: 1; flex-shrink: 0; }
 .field-mode #view { cursor: grab; }
 #view.is-panning { cursor: grabbing; }
 @media (max-width: 767.98px) {
-  #map-inspector { top: auto; left: .5rem; right: .5rem; bottom: calc(6.5rem + env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - 7.5rem); z-index: 8; }
+  .map-inspector { top: auto; left: .5rem; right: .5rem; bottom: calc(6.5rem + env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - 7.5rem); z-index: 8; }
 }
 
 .field-mode #view-status { background: var(--bg-raised); border-radius: var(--radius-sm); padding: .35rem .5rem; }
@@ -98,13 +98,13 @@ body.panel-open .story-mode #view-status { visibility: visible; }
 #story-title, #story-caption { white-space: pre-line; overflow-wrap: anywhere; }
 
 .map-point-stats { display: flex; justify-content: space-between; gap: .75rem; }
-#map-point-steps { text-align: right; }
+.map-point-steps { text-align: right; }
 
 .map-point-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-#map-point-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; background: transparent; }
-#map-point-close:hover { background: var(--bg-raised-hover); }
+.map-point-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; background: transparent; }
+.map-point-close:hover { background: var(--bg-raised-hover); }
 
-#map-point-angles { margin: 0; color: var(--text); font: 600 .95rem var(--font-display); font-variant-numeric: tabular-nums; }
+.map-point-angles { margin: 0; color: var(--text); font: 600 .95rem var(--font-display); font-variant-numeric: tabular-nums; }
 
 .panel-drag-handle { cursor: grab; touch-action: none; user-select: none; }
 .panel-drag-handle.is-dragging { cursor: grabbing; }

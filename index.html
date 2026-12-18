@@ -125,8 +125,8 @@
     <button id="field-toggle" aria-label="Show angle map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg><span id="field-label">Map</span></button>
     <button id="fixed-map-toggle" aria-label="Show fixed map after 2,000 steps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 3v18M15 3v18M3 15h18"/></svg><span>Fixed Map</span></button>
   </nav>
-  <aside id="map-inspector" class="hidden" aria-label="Selected map pendulum">
-<div id="map-point-header" class="map-point-header"><p id="map-point-angles"></p><button id="map-point-close" type="button" aria-label="Close pendulum preview" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><canvas id="map-point-view" aria-label="Selected pendulum animation"></canvas><div class="map-point-stats mono-note"><span id="map-point-time"></span><span id="map-point-steps"></span></div>
+  <aside id="map-inspector" class="map-inspector hidden" aria-label="Selected map pendulum">
+<div id="map-point-header" class="map-point-header"><p id="map-point-angles" class="map-point-angles"></p><button id="map-point-close" class="map-point-close" type="button" aria-label="Close pendulum preview" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><canvas id="map-point-view" class="map-point-view" aria-label="Selected pendulum animation"></canvas><div class="map-point-stats mono-note"><span id="map-point-time" class="map-point-time"></span><span id="map-point-steps" class="map-point-steps"></span></div>
 </aside>
   <dialog id="inspector" aria-labelledby="inspector-title">
     <h2 id="inspector-title">Selected experiment</h2>

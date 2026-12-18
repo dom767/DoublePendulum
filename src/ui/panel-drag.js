@@ -44,7 +44,9 @@ export function setupPanelDrag(panel,handle,viewport) {
     const rect=panel.getBoundingClientRect(),step=event.shiftKey?1:10;
     place(rect.left+(event.key==='ArrowRight'?step:event.key==='ArrowLeft'?-step:0),rect.top+(event.key==='ArrowDown'?step:event.key==='ArrowUp'?-step:0));
   });
-  globalThis.addEventListener?.('resize',()=>{
+  function resize() {
     if(placed&&!panel.classList.contains('hidden')){const rect=panel.getBoundingClientRect();place(rect.left,rect.top);}
-  });
+  }
+  globalThis.addEventListener?.('resize',resize);
+  return ()=>globalThis.removeEventListener?.('resize',resize);
 }

@@ -12,7 +12,7 @@ function surface(){
     addEventListener(type,fn){(handlers[type]??=[]).push(fn);},classList:{add(){},remove(){}},
     setPointerCapture(id){captures.add(id);},hasPointerCapture:id=>captures.has(id),releasePointerCapture(id){captures.delete(id);}};
   return {canvas:/** @type {HTMLCanvasElement} */(/** @type {unknown} */(canvas)),
-    fire(type,id,x,y){for(const fn of handlers[type]??[])fn({type,pointerId:id,clientX:x,clientY:y,button:0});}};
+    fire(type,id,x,y,shiftKey=false){for(const fn of handlers[type]??[])fn({type,pointerId:id,clientX:x,clientY:y,button:0,shiftKey});}};
 }
 
 test('single dragging constrains both rods and carries the second absolute angle',()=>{
@@ -105,4 +105,13 @@ test('panel headers drag within the viewport, support keyboard movement and igno
   listeners.keydown({...event,target:handle,key:'ArrowLeft',shiftKey:false});assert.equal(panel.style.left,'90px');
   listeners.keydown({...event,target:handle,key:'ArrowDown',shiftKey:true});assert.equal(panel.style.top,'81px');
   listeners.pointerdown({...event,target:{closest:()=>true}});assert.equal(captures.size,0);
+});
+
+
+test('map taps forward Shift and normal clicks retain single selection semantics',()=>{
+  const {canvas,fire}=surface(),taps=[];
+  setupMapGestures(canvas,{enabled:()=>true,domain:()=>({center1:0,center2:0,span1:360,span2:360}),preview(){},commit(){},tap:(x,y,keep)=>taps.push(keep)});
+  fire('pointerdown',1,100,100,true);fire('pointerup',1,100,100,true);
+  fire('pointerdown',2,120,120);fire('pointerup',2,120,120);
+  assert.deepEqual(taps,[true,false]);
 });

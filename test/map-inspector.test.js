@@ -1,3 +1,4 @@
+import { MapPreviews } from '../src/ui/map-previews.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MapInspector } from '../src/ui/map-inspector.js';
@@ -70,4 +71,26 @@ test('outside point previews remain at zero angles without allocating or advanci
   assert.equal(ui.stepCount.textContent,'0 steps');
   inspector.restart();await inspector.tick(100,false,1,5000);
   assert.equal(inspector.steps,0);assert.equal(inspector.ghost,null);
+});
+
+
+test('Shift selections keep independent previews and a normal selection closes all previous panels',async()=>{
+  const created=[],removed=[];
+  function fake(){return {initial:null,closed:0,ticks:0,open(_source,a,b){this.initial=[a,b];},close(){this.initial=null;this.closed++;},async tick(){this.ticks++;}};}
+  const primary=fake();
+  const group=new MapPreviews(/** @type {any} */(primary),()=>{
+    const inspector=fake();created.push(inspector);
+    return {inspector:/** @type {any} */(inspector),remove(){removed.push(inspector);}};
+  });
+  group.open({},1,2,{},{});
+  group.open({},2,1,{},{},true);group.open({},.5,.6,{},{},true);
+  assert.deepEqual(primary.initial,[1,2]);assert.equal(created.length,2);
+  await group.tick(.1,false,1);
+  assert.equal(primary.ticks,1);assert.ok(created.every(inspector=>inspector.ticks===1));
+  group.closeOne(/** @type {any} */(created[0]));
+  assert.equal(group.extra.length,1);assert.equal(removed.length,1);
+  group.open({},.3,.4,{},{});
+  assert.equal(group.extra.length,0);assert.equal(removed.length,2);
+  assert.deepEqual(primary.initial,[.3,.4]);assert.ok(created.every(inspector=>inspector.initial===null));
+  group.close();assert.equal(primary.initial,null);
 });

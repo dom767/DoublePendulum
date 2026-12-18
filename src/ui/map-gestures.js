@@ -1,6 +1,6 @@
 import { panDomain, zoomDomain } from '../physics/domain-view.js';
 
-/** @param {HTMLCanvasElement} canvas @param {{enabled:()=>boolean,domain:()=>any,preview:(domain:any,transform:any)=>void,commit:(domain:any)=>void,tap:(x:number,y:number)=>void}} hooks */
+/** @param {HTMLCanvasElement} canvas @param {{enabled:()=>boolean,domain:()=>any,preview:(domain:any,transform:any)=>void,commit:(domain:any)=>void,tap:(x:number,y:number,keep?:boolean)=>void}} hooks */
 export function setupMapGestures(canvas,hooks) {
   const pointers=new Map();
   let draft=null,moved=false,timer=null,transform={x:0,y:0,sx:1,sy:1};
@@ -38,7 +38,7 @@ export function setupMapGestures(canvas,hooks) {
     if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);
     if(pointers.size)return;
     const tap=!moved&&e.type==='pointerup';finish();canvas.classList.remove('is-panning');
-    if(tap)hooks.tap(e.clientX,e.clientY);
+    if(tap)hooks.tap(e.clientX,e.clientY,!!e.shiftKey);
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,end);
   canvas.addEventListener('wheel',e=>{
