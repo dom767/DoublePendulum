@@ -58,7 +58,7 @@ test('replacing a point during readback discards stale state and releases retire
 });
 
 
-test('preview reach rings match rod lengths and both bob trails fade over 2000 samples',()=>{
+test('larger preview fits the full reach and only the second bob trail fades over 2000 samples',()=>{
   const previous=globalThis.devicePixelRatio;globalThis.devicePixelRatio=1;
   const arcs=[],strokes=[];
   const ctx=/** @type {any} */(new Proxy({globalAlpha:1,lineWidth:1,strokeStyle:'',
@@ -69,17 +69,19 @@ test('preview reach rings match rod lengths and both bob trails fade over 2000 s
     const view=new SingleView(canvas,true),p={l1:.8,l2:1.3,m1:1,m2:1};
     const state=new Float32Array([.5,1,0,0]);
     view.draw(state,p,false,false,true);
-    const geometry=SingleView.geometry(300,300,p);
+    const geometry=SingleView.geometry(300,300,p,true);
+    assert.ok(geometry.scale>SingleView.geometry(300,300,p).scale);
+    assert.ok((p.l1+p.l2)*geometry.scale<=150-14);
     assert.equal(arcs[0][2],p.l1*geometry.scale);
     assert.equal(arcs[1][2],(p.l1+p.l2)*geometry.scale);
-    assert.deepEqual(view.bobPaths[0][0],[p.l1*Math.sin(state[0]),p.l1*Math.cos(state[0])]);
-    assert.notDeepEqual(view.bobPaths[0][0],view.bobPaths[1][0]);
+    assert.deepEqual(view.bobPaths[0],[]);
+    assert.deepEqual(view.bobPaths[1][0],[p.l1*Math.sin(state[0])+p.l2*Math.sin(state[1]),p.l1*Math.cos(state[0])+p.l2*Math.cos(state[1])]);
     for(let i=0;i<2005;i++){view.draw(state,p,false,false,true);arcs.length=0;strokes.length=0;}
-    assert.deepEqual(view.bobPaths.map(path=>path.length),[2000,2000]);
+    assert.deepEqual(view.bobPaths.map(path=>path.length),[0,2000]);
     view.draw(state,p,true,false,false,new Float32Array([1,2,0,0]));
-    assert.deepEqual(view.bobPaths.map(path=>path.length),[2000,2000],'Paused redraw and ghost add no trail samples');
+    assert.deepEqual(view.bobPaths.map(path=>path.length),[0,2000],'Paused redraw and ghost add no trail samples');
     const trails=strokes.filter(stroke=>stroke.width===1.5);
-    assert.equal(trails.length,64);
+    assert.equal(trails.length,32);
     assert.ok(trails[0].alpha<trails[31].alpha,'Older trail points are fainter');
     assert.equal(ctx.globalAlpha,1);
     view.clear();assert.deepEqual(view.bobPaths,[[],[]]);

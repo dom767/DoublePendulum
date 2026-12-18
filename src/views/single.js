@@ -1,7 +1,8 @@
 export class SingleView {
   /** Shared with the story camera so its first frame has exactly the same geometry.
-   * @param {number} w @param {number} h @param {{l1:number,l2:number}} p */
-  static geometry(w,h,p) {
+   * @param {number} w @param {number} h @param {{l1:number,l2:number}} p @param {boolean} [preview] */
+  static geometry(w,h,p,preview=false) {
+    if(preview)return {cx:w/2,cy:h/2,scale:Math.max(1,Math.min(w,h)/2-14)/(p.l1+p.l2)};
     return {cx:w/2,cy:h/2,scale:Math.min(w>=768?w*.28:w*.43,h*.27)/(p.l1+Math.max(p.l2,1))};
   }
   /** @param {HTMLCanvasElement} canvas @param {boolean} [preview] */
@@ -20,7 +21,7 @@ export class SingleView {
     const c=this.canvas, ctx=this.ctx, w=c.clientWidth,h=c.clientHeight, dpr=Math.min(devicePixelRatio,2);
     if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)) {c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
     ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-    const {cx,cy,scale}=SingleView.geometry(w,h,p);
+    const {cx,cy,scale}=SingleView.geometry(w,h,p,this.preview);
     ctx.strokeStyle='#393329';ctx.lineWidth=1;
     if(this.preview) {
       ctx.strokeStyle='#f6efe2';ctx.globalAlpha=.25;
@@ -34,14 +35,14 @@ export class SingleView {
       const a=isGhost?ghost[0]:states[i*4],b=isGhost?ghost[1]:states[i*4+1];
       const x=p.l1*Math.sin(a), y=p.l1*Math.cos(a), x2=x+p.l2*Math.sin(b),y2=y+p.l2*Math.cos(b);
       if(this.preview&&!isGhost&&i===0) {
-        if(sample)for(let index=0;index<2;index++) {
+        if(sample&&p.l2>0) {
           // Each completed readback adds one point; repainting a paused view adds none.
-          this.bobPaths[index].push(index===0?[x,y]:[x2,y2]);
-          if(this.bobPaths[index].length>2000)this.bobPaths[index].shift();
+          this.bobPaths[1].push([x2,y2]);
+          if(this.bobPaths[1].length>2000)this.bobPaths[1].shift();
         }
-        if(trails)for(let bob=0;bob<(p.l2===0?1:2);bob++) {
-          const path=this.bobPaths[bob];ctx.strokeStyle=bob?'#f2a544':'#6fb8ff';ctx.lineWidth=1.5;
-          // Group nearby ages to keep fading trails to at most 64 strokes per frame.
+        if(trails&&p.l2>0) {
+          const path=this.bobPaths[1];ctx.strokeStyle='#f2a544';ctx.lineWidth=1.5;
+          // Group nearby ages to keep fading trails to at most 32 strokes per frame.
           for(let start=1;start<path.length;start+=64) {
             const end=Math.min(path.length-1,start+63);
             ctx.globalAlpha=.6*(1-(path.length-1-(start+end)/2)/2000);
