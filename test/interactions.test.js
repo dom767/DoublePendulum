@@ -1,3 +1,4 @@
+import { setupPanelDrag } from '../src/ui/panel-drag.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupMapGestures } from '../src/ui/map-gestures.js';
@@ -86,4 +87,22 @@ test('larger preview fits the full reach and only the second bob trail fades ove
     assert.equal(ctx.globalAlpha,1);
     view.clear();assert.deepEqual(view.bobPaths,[[],[]]);
   } finally {globalThis.devicePixelRatio=previous;}
+});
+
+
+test('panel headers drag within the viewport, support keyboard movement and ignore controls',()=>{
+  const listeners={},classes=new Set(),captures=new Set();
+  const handle=/** @type {any} */({classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)},setAttribute(){},
+    addEventListener(type,fn){listeners[type]=fn;},setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)});
+  const panel=/** @type {any} */({style:{},getBoundingClientRect:()=>({left:100,top:80,width:200,height:250})});
+  setupPanelDrag(panel,handle,()=>({width:800,height:600}));
+  const event={button:0,pointerId:1,clientX:110,clientY:90,target:{closest:()=>false},stopPropagation(){},preventDefault(){}};
+  listeners.pointerdown(event);listeners.pointermove({...event,clientX:310,clientY:190});
+  assert.equal(panel.style.left,'300px');assert.equal(panel.style.top,'180px');
+  listeners.pointermove({...event,clientX:2000,clientY:-2000});
+  assert.equal(panel.style.left,'592px');assert.equal(panel.style.top,'8px');
+  listeners.pointerup(event);assert.equal(captures.size,0);
+  listeners.keydown({...event,target:handle,key:'ArrowLeft',shiftKey:false});assert.equal(panel.style.left,'90px');
+  listeners.keydown({...event,target:handle,key:'ArrowDown',shiftKey:true});assert.equal(panel.style.top,'81px');
+  listeners.pointerdown({...event,target:{closest:()=>true}});assert.equal(captures.size,0);
 });

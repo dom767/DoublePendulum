@@ -17,7 +17,7 @@
   <div class="heading"><span class="eyebrow">01 / An experiment in motion</span><h1 id="opening-title">The rhythm of<br>a single pendulum.</h1></div>
   <div id="nav-scrim" class="hidden"></div>
   <aside id="settings" class="hidden" aria-label="Simulation settings">
-    <h2>The experiment</h2>
+    <h2 id="settings-header">The experiment</h2>
     <p>Session settings · changes restart the experiment. Reload restores defaults.</p>
     <form id="parameters">
       <div id="single-controls">
@@ -99,7 +99,7 @@
   <div id="render-status" class="hidden" role="status"><div id="render-fill"></div><span id="render-label">Map 0 / 2000</span></div>
   <div class="caption"><span id="phase">A predictable rhythm</span><p id="explanation">Back and forth, a single pendulum repeats its swing. With no friction, the same starting conditions give the same steady rhythm.</p></div>
   <aside id="story-timeline" class="hidden" aria-label="Story timeline">
-    <details open><summary>Story timeline</summary>
+    <details open><summary id="timeline-header">Story timeline</summary>
       <p class="hint">Tab-only story edits. Edit each point's heading and text; changes pause playback and appear in its preview. Release a duration slider to preview the selected point. Zero seconds makes an instantaneous transition. Physics speed and browser slowdowns affect viewing time. The closing field keeps evolving after the authored total.</p>
       <p id="timeline-clock" class="mono-note"></p>
       <div class="action-row"><button id="timeline-play">Play / pause</button><button id="timeline-replay">Replay</button><button id="timeline-close">Close</button></div>
@@ -126,7 +126,7 @@
     <button id="fixed-map-toggle" aria-label="Show fixed map after 2,000 steps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 3v18M15 3v18M3 15h18"/></svg><span>Fixed Map</span></button>
   </nav>
   <aside id="map-inspector" class="hidden" aria-label="Selected map pendulum">
-<div class="map-point-header"><p id="map-point-angles"></p><button id="map-point-close" type="button" aria-label="Close pendulum preview" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><canvas id="map-point-view" aria-label="Selected pendulum animation"></canvas><div class="map-point-stats mono-note"><span id="map-point-time"></span><span id="map-point-steps"></span></div>
+<div id="map-point-header" class="map-point-header"><p id="map-point-angles"></p><button id="map-point-close" type="button" aria-label="Close pendulum preview" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><canvas id="map-point-view" aria-label="Selected pendulum animation"></canvas><div class="map-point-stats mono-note"><span id="map-point-time"></span><span id="map-point-steps"></span></div>
 </aside>
   <dialog id="inspector" aria-labelledby="inspector-title">
     <h2 id="inspector-title">Selected experiment</h2>

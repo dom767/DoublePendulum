@@ -11,7 +11,7 @@ export class MapInspector {
   open(source,a,b,p,{dt=DT,ghostStep=DEFAULT_MAP_STEPS}={}){this.close();this.excluded=!mapPointInBounds(a,b);this.gpu=this.excluded?null:source.fork();this.initial=[a,b];this.p={...p};this.dt=dt;this.ghostStep=ghostStep;this.target=0;this.ui.panel.classList.remove('hidden');this.restart();}
   restart(){if(!this.initial)return;this.generation++;this.pending=true;this.steps=0;this.accumulator=0;this.ghost=null;this.view.clear();
     this.states=new Float32Array([this.excluded?0:this.initial[0],this.excluded?0:this.initial[1],0,0]);
-    this.ui.angles.textContent=`Initial angles: ${(this.initial[0]*180/Math.PI).toFixed(4)}°, ${(this.initial[1]*180/Math.PI).toFixed(4)}°`;this.draw(true);}
+    this.ui.angles.textContent=`${(this.initial[0]*180/Math.PI).toFixed(4)}°, ${(this.initial[1]*180/Math.PI).toFixed(4)}°`;this.draw(true);}
   draw(sample=false){
     this.view.draw(this.states,this.p,true,false,sample,this.ghost);
     this.ui.clock.textContent=`t = ${(this.steps*this.dt).toFixed(3)} s`;

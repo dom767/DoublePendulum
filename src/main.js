@@ -1,3 +1,4 @@
+import { setupPanelDrag } from './ui/panel-drag.js';
 import { DEFAULT_PALETTE, getPalette, setPalette } from './render/palettes.js';
 import { defaultTimeline } from './story/default-timeline.js';
 import { compileTimeline } from './story/timeline.js';
@@ -33,6 +34,9 @@ const form=/** @type {HTMLFormElement} */(element('parameters'));
 const input=id=>/** @type {HTMLInputElement} */(element(id));
 const number=id=>Number(input(id).value);
 const canvas=/** @type {HTMLCanvasElement} */(element('view'));
+for(const [panel,header] of [['settings','settings-header'],['story-timeline','timeline-header'],['map-inspector','map-point-header'],['inspector','inspector-title']]) {
+  setupPanelDrag(element(panel),element(header),()=>({width:canvas.clientWidth,height:canvas.clientHeight}));
+}
 const view=new SingleView(canvas);
 const grid=new GridView(canvas);
 const fieldView=new FieldView(canvas);
