@@ -210,7 +210,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   nodes.get('bookmark-load').listeners.click();
   await tick(clock+=16);
   assert.equal(nodes.get('app').classList.contains('field-mode'),true);
-  assert.match(nodes.get('render-label').textContent,/Complete/,'One complete frame is displayed after readback');
+  assert.match(nodes.get('render-label').textContent,/Refining/,'The 2x2 image is displayed before 1x1 refinement');
   for(let i=0;i<90;i++) await tick(clock+=16);
   assert.equal(nodes.get('render-status').classList.contains('is-preview'),false,'Preview flag clears once all full-res tiles complete');
   assert.match(nodes.get('render-label').textContent,/Complete.*N=1000/);
@@ -336,7 +336,7 @@ test('number shortcuts select palettes, protect inputs and restore palette 4 def
 });
 
 
-test('Fixed Map integrates the whole screen before a pan is released',async()=>{
+test('Fixed Map renders a 2x2 preview before a pan is released',async()=>{
   const {nodes,calls,tick}=await boot(true,true);
   await tick(100);nodes.get('fixed-map-toggle').listeners.click();
   for(let i=0;i<30;i++)await tick(116+i*16);
@@ -347,20 +347,25 @@ test('Fixed Map integrates the whole screen before a pan is released',async()=>{
   const before=calls.filter(call=>call.kind==='inplace').length;
   await tick(700);
   assert.deepEqual(calls.filter(call=>call.kind==='inplace').slice(before).map(call=>call.count),[1000],
-    'A held pan submits one 1000-step full-screen batch');
-  assert.match(nodes.get('render-label').textContent,/Whole-screen/);
+    'A held pan submits one 1000-step coarse frame');
+  assert.match(nodes.get('render-label').textContent,/Panning/);
   surface.listeners.pointerup({...event,type:'pointerup',clientX:400});
   await tick(716);await tick(732);
-  assert.doesNotMatch(nodes.get('render-label').textContent,/Whole-screen/,'Release resumes the whole-screen render');
+  assert.doesNotMatch(nodes.get('render-label').textContent,/Panning/,'Release resumes 1x1 refinement');
 });
 
 
-test('Fixed Map defaults to one full-screen integration batch and reports render time',async()=>{
+test('Fixed Map starts at 2x2 then refines to 1x1 using bounded integration batches',async()=>{
   const {nodes,calls,tick}=await boot(true,true);await tick(100);
   const start=calls.length;
   nodes.get('fixed-map-toggle').listeners.click();await tick(116);
+  const preview=calls.slice(start).find(call=>call.kind==='grid');
+  assert.equal(preview.state.length,500*400*4);
+  assert.match(nodes.get('render-label').textContent,/Refining/);
+  for(let i=0;i<20;i++)await tick(132+i*16);
   const work=calls.slice(start);
-  assert.deepEqual(work.filter(call=>call.kind==='inplace').map(call=>call.count),[1000]);
-  assert.ok(work.some(call=>call.kind==='grid'&&call.state.length===1000*800*4));
+  assert.ok(work.filter(call=>call.kind==='inplace').every(call=>call.count<=256));
+  const refinements=work.filter(call=>call.kind==='grid').slice(1);
+  assert.equal(refinements.reduce((sum,call)=>sum+call.state.length/4,0),1000*800);
   assert.match(nodes.get('render-label').textContent,/Complete.*render \d+ ms/);
 });

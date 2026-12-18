@@ -1,4 +1,5 @@
-import { FullMapJob, PanFrames, renderFullFrame } from './maps/full-frame.js';
+import { ProgressiveMap } from './maps/progressive-map.js';
+import { PanFrames, renderFullFrame } from './maps/full-frame.js';
 import { ProductionPlayer } from './story/production-player.js';
 import { productionPoints, compileProduction, importProduction } from './story/production-timeline.js';
 import { MapPreviews } from './ui/map-previews.js';
@@ -55,7 +56,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let production=null,autoplay=true;
 let productionDraft=productionPoints.map(point=>({...point}));
 let singleInitial=[110*DEG,100*DEG];
-const mapJob=new FullMapJob();
+const mapJob=new ProgressiveMap();
 const bookmarkStore=new BookmarkStore();
 let mapGeneration=0,mapRenderStarted=0,mapRenderMs=null;
 let panMoved=false,panDisplay=null,panFallback=false,panBackend;
@@ -382,7 +383,8 @@ function startMapJob() {
   mapRenderStarted=Date.now();mapRenderMs=null;
   fieldView.clear();
   fieldColours=null;
-  mapGeneration=mapJob.begin({target:mapSteps,dtDenom:mapDtDenom});
+  mapGeneration=mapJob.begin({width:ensemble.width,height:ensemble.height,domain:ensemble.domain,
+    p,steps:mapSteps,dtDenom:mapDtDenom,metric:mapMetric});
 }
 function resampleField(domain) {
   writeFieldDomain(domain);
@@ -522,7 +524,8 @@ const mapGestures=setupMapGestures(canvas,{
     panMoved=true;panDisplay={domain,transform};
     if(fieldRun==='map') {
       const size=canvasSize();
-      panFrames.request({...size,domain:{...domain},p:{...p},metric:mapMetric,steps:mapSteps,dtDenom:mapDtDenom});
+      panFrames.request({width:Math.max(2,Math.ceil(size.width/2)),height:Math.max(2,Math.ceil(size.height/2)),
+        domain:{...domain},p:{...p},metric:mapMetric,steps:mapSteps,dtDenom:mapDtDenom});
     }
     paintPan();
   },commit:domain=>{
@@ -561,11 +564,12 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){pointInspector.close();const interrupted=panMoved;cancelInteractions();if(interrupted&&mode==='field')queuedDomain={...ensemble.domain};}});
 function updateMapProgress() {
   renderStatus.classList.toggle('is-preview',!mapJob.complete);
-  renderFill.style.width=mapJob.complete?'100%':'0%';
+  const progress=mapJob.phase==='preview'?mapJob.previewProgress*.2:.2+mapJob.progress*.8;
+  renderFill.style.width=`${Math.round(progress*100)}%`;
   if(mapJob.complete) {
     if(mapRenderMs===null)mapRenderMs=Date.now()-mapRenderStarted;
     renderLabel.textContent=`Complete · render ${mapRenderMs} ms · N=${mapJob.target}`;
-  } else renderLabel.textContent=`Rendering whole screen 1×1 · N=${mapJob.target}`;
+  } else renderLabel.textContent=mapJob.phase==='preview'?'Initial 2×2 preview':`Refining 1×1 · ${Math.round(mapJob.progress*100)}%`;
 }
 function paintField() {
   if(fieldRun==='map') {
@@ -635,18 +639,18 @@ async function frame(now) {
             if(panMoved) {
               paintPan();renderStatus.classList.add('is-preview');
               renderFill.style.width=panFrames.pending||panFrames.busy?'0%':'100%';
-              renderLabel.textContent='Whole-screen 1×1 render';
-              status.textContent='WebGPU · rendering the whole screen at 1×1';
+              renderLabel.textContent='Panning · 2×2 preview';
+              status.textContent='WebGPU · rendering 2×2 pan preview';
             }
             return;
           }
           if(!mapJob.complete&&!document.hidden&&!panMoved) {
             const gen=mapGeneration;
-            const colours=await renderFullFrame(backend,{width:ensemble.width,height:ensemble.height,
-              domain:{...ensemble.domain},p:{...p},metric:mapMetric,steps:mapSteps,dtDenom:mapDtDenom});
+            await mapJob.pump(backend,(tile,colours)=>{
+              if(tile.isPreview)fieldView.setPreview(colours,tile.width,tile.height);
+              else fieldView.putTile(colours,ensemble.width,ensemble.height,tile.rowStart,tile.rowEnd);
+            });
             if(gen!==mapGeneration) return;
-            fieldView.setFrame(colours,ensemble.width,ensemble.height);
-            mapJob.complete=true;
           }
           updateMapProgress();
           if(resetPending)return;

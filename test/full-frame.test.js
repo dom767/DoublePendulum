@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PanFrames, FullMapJob, renderFullFrame } from '../src/maps/full-frame.js';
+import { PanFrames, renderFullFrame } from '../src/maps/full-frame.js';
 
 const spec={width:80,height:60,domain:{center1:0,center2:0,span1:360,span2:360},p:{l1:1,l2:1,m1:1,m2:1},steps:1000,dtDenom:120,metric:/** @type {const} */('final-angle')};
 
@@ -38,6 +38,4 @@ test('cancelling a whole-frame render prevents its readback from replacing the n
   frames.request(spec);const work=frames.pump();frames.cancel();
   release(new Uint8ClampedArray(80*60*4));await work;
   assert.equal(frames.frame,null);assert.equal(frames.pending,null);
-  const job=new FullMapJob();const generation=job.begin({target:1000,dtDenom:120});
-  job.cancel();assert.notEqual(generation,job.generation);assert.equal(job.complete,false);
 });
