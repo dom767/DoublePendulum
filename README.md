@@ -32,6 +32,8 @@ Single opens with both rods at fixed lengths. Drag either node with a mouse or t
 
 Mode, timestep, grid, colour and display choices apply only to this tab and reset on reload or Restore defaults. The fixed static iteration count is part of the mode definition rather than an extra preference. Saved bookmarks retain their existing browser-local scope. Point previews have separate GPU state and release their resources on close or mode change. Static previews animate from time zero to the fixed iteration count; Animate previews catch up to and follow the current map iteration count.
 
+Press **1-7** (outside form controls) or use **Settings > Colour mapping**: **1** Original, **2** Baffled Cat amber, **3** Baffled Cat teal, **4** Baffled Cat teal & amber, **5** Viridis, **6** Inferno, **7** Blue-white-red. Alternatives smoothly project both periodic angles onto a gradient. Selection applies immediately to grids, story and angle maps, including while paused; fixed angle maps recompute. Flip-time and divergence retain their dedicated scales. This tab-only preference resets to Original on reload or Restore defaults and is not stored in bookmarks or share links.
+
 ## Pendulum grid — milestone 2
 
 Use **Grid** in the bottom navigation to switch directly into the configured grid at time zero, preserving playback speed and paused state. The optional guided story remains available through **Play grid story** in Settings.

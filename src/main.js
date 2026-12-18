@@ -1,3 +1,4 @@
+import { getPalette, setPalette } from './render/palettes.js';
 import { defaultTimeline } from './story/default-timeline.js';
 import { compileTimeline } from './story/timeline.js';
 import { StoryPlayer } from './story/player.js';
@@ -265,6 +266,7 @@ function loadShareHash(hash) {
 form.addEventListener('submit',e=>{e.preventDefault();restart();});
 element('defaults').addEventListener('click',()=>{
   timelinePoints=defaultTimeline.map(point=>({...point}));timeline=compileTimeline(timelinePoints);timelineUI.render(timeline);
+  setPalette(0);input('colour-palette').value='0';drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);
@@ -601,6 +603,22 @@ const singleDrag=setupSingleDrag(canvas,{
 });
 function cancelInteractions(){mapGestures.cancel();singleDrag.cancel();panMoved=false;queuedDomain=null;}
 globalThis.addEventListener?.('resize',()=>{cancelInteractions();if(mode==='field')queuedDomain={...ensemble.domain};});
+/** @param {number} index */
+function changePalette(index) {
+  if(index===getPalette())return;
+  setPalette(index);input('colour-palette').value=String(getPalette());
+  drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
+  updateFieldLegend();fieldColours=null;
+  if(mode==='field'&&fieldRun==='map'&&mapMetric==='final-angle') {
+    mapRunner.cancel();mapGeneration++;queuedDomain={...ensemble.domain};
+  }
+}
+input('colour-palette').addEventListener('change',()=>changePalette(Number(input('colour-palette').value)));
+document.addEventListener('keydown',event=>{
+  const target=/** @type {HTMLElement} */(event.target);
+  if(event.ctrlKey||event.metaKey||event.altKey||target?.isContentEditable||target?.closest?.('input,select,textarea,button'))return;
+  if(/^[1-7]$/.test(event.key)){event.preventDefault();changePalette(Number(event.key)-1);}
+});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){pointInspector.close();const interrupted=panMoved;cancelInteractions();if(interrupted&&mode==='field')queuedDomain={...ensemble.domain};}});
 function updateMapProgress() {
   const T=physicalDuration(mapRunner.target,mapRunner.dtDenom);

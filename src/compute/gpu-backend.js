@@ -1,3 +1,4 @@
+import { getPalette } from '../render/palettes.js';
 import { shader } from './shader.js';
 import { flipShader } from './flip-shader.js';
 import { colourShader } from './colour-shader.js';
@@ -152,7 +153,7 @@ export class GPUBackend {
    * @param {number} [mode] 0 = final-angle, 1 = first-flip, 2 = sensitivity
    * @param {number} [targetSteps] */
   async readColours(mode = 0, targetSteps = 1000) {
-    this.device.queue.writeBuffer(this.colourParams,0,new Uint32Array([mode,targetSteps,0,0]));
+    this.device.queue.writeBuffer(this.colourParams,0,new Uint32Array([mode,targetSteps,getPalette(),0]));
     const encoder=this.device.createCommandEncoder();
     const pass=encoder.beginComputePass();
     pass.setPipeline(this.colourPipeline); pass.setBindGroup(0,this.colourBind);

@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 
 // Boot complete browser modules with the declared HTML controls, without a DOM framework.
 async function boot(supported=false,desktop=false,options={}) {
+  const documentListeners={};
   const html=readFileSync('index.html','utf8'), nodes=new Map();
   for(const match of html.matchAll(/\bid="([^"]+)"[^>]*>/g)) {
     const listeners={};
@@ -21,6 +22,7 @@ async function boot(supported=false,desktop=false,options={}) {
       listeners,getContext:()=>new Proxy({},{get:()=>()=>{}})};
     nodes.set(match[1],node);
   }
+  nodes.get('colour-palette').value='0';
   nodes.get('speed').value='1';nodes.get('opening').value='fixed';
   nodes.get('grid-size').value='10';nodes.get('colour-source').value='current';
   nodes.get('field-run').value='animate';
@@ -46,7 +48,7 @@ async function boot(supported=false,desktop=false,options={}) {
     ImageData:class ImageData{constructor(data,width,height){if(typeof data==='number'){this.width=data;this.height=width;this.data=new Uint8ClampedArray(data*width*4);}else{this.data=data;this.width=width;this.height=height??data.length/width/4;}}},
     document:{getElementById:id=>{assert.ok(nodes.has(id),`HTML declares #${id}`);return nodes.get(id);},
       createElement:tag=>tag!=='canvas'?{value:'',textContent:'',style:{},children:[],listeners:{},appendChild(child){this.children.push(child);return child;},addEventListener(type,fn){this.listeners[type]=fn;},setAttribute(){},classList:{toggle(){}}}:({width:0,height:0,getContext:()=>new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),putImageData(){},drawImage(){},setTransform(){},clearRect(){},fillRect(){},fillText(){},measureText:()=>({width:40}),setLineDash(){},strokeRect(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},arc(){},fill(){},translate(){},rotate(){}},{get:(t,prop)=>prop in t?t[prop]:()=>{}})}),
-      body:{classList:{toggle(){}}},addEventListener(){}},
+      body:{classList:{toggle(){}}},addEventListener(type,fn){(documentListeners[type]??=[]).push(fn);}},
     getComputedStyle:()=>({getPropertyValue:()=> 'monospace'}),
     matchMedia:query=>({matches:query==='(min-width: 768px)'?desktop:query==='(prefers-reduced-motion: reduce)'&&!!options.reducedMotion,addEventListener(){}}),requestAnimationFrame:fn=>frames.push(fn)});
   const cache=new Map();
@@ -62,7 +64,7 @@ async function boot(supported=false,desktop=false,options={}) {
   const main=load(new URL('../src/main.js',import.meta.url));
   await main.link((specifier,parent)=>load(new URL(specifier,parent.identifier)));await main.evaluate();
   await new Promise(resolve=>setImmediate(resolve));
-  return {nodes,calls,copied,location,async tick(now){const frame=frames.shift();assert.ok(frame,'Frame is scheduled');await frame(now);}};
+  return {nodes,calls,copied,location,key(event){for(const fn of documentListeners.keydown??[])fn(event);},async tick(now){const frame=frames.shift();assert.ok(frame,'Frame is scheduled');await frame(now);}};
 }
 test('UI boots, handles unsupported GPU, and binds restart to valid form settings',async()=>{
   const {nodes}=await boot();
@@ -304,4 +306,19 @@ test('story heading and text fields edit previews, import atomically, and reset'
   assert.match(nodes.get('timeline-message').textContent,/heading/);
   nodes.get('timeline-defaults').listeners.click();await tick(600);
   assert.equal(nodes.get('story-title').textContent,'Pendulums are predictable');
+});
+
+
+test('number shortcuts select palettes, protect inputs and restore original defaults',async()=>{
+  const app=await boot();
+  const selector=app.nodes.get('colour-palette');
+  for(let number=1;number<=7;number++) {
+    app.key({key:String(number),target:{closest:()=>null},preventDefault(){}});
+    assert.equal(selector.value,String(number-1));
+  }
+  app.key({key:'2',target:{closest:()=>({})},preventDefault(){assert.fail('Input shortcut intercepted');}});
+  assert.equal(selector.value,'6');
+  selector.value='3';selector.listeners.change();
+  app.nodes.get('defaults').listeners.click();
+  assert.equal(selector.value,'0');
 });

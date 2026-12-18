@@ -1,3 +1,5 @@
+import { paletteWGSL } from '../render/palettes.js';
+
 /** Pack active map metric into little-endian RGBA8 for a single ImageData blit.
  * cp.x = mode (0 = final angles, 1 = first flip time, 2 = nearby divergence δθ), cp.y = target steps N. */
 export const colourShader = /* wgsl */ `
@@ -6,6 +8,7 @@ export const colourShader = /* wgsl */ `
 @group(0) @binding(2) var<uniform> cp: vec4u;
 @group(0) @binding(3) var<storage, read> flipSteps: array<u32>;
 @group(0) @binding(4) var<storage, read> twinStates: array<vec4f>;
+${paletteWGSL}
 fn pack(rgb: vec3f) -> u32 {
   let r=u32(clamp(rgb.x,0.0,1.0)*255.0+0.5);
   let g=u32(clamp(rgb.y,0.0,1.0)*255.0+0.5);
@@ -47,12 +50,16 @@ fn sensitivityColour(s: vec4f, t: vec4f) -> vec3f {
   } else if (cp.x == 2u) {
     rgb=sensitivityColour(s, twinStates[id.x]);
   } else {
+    if (cp.z != 0u) {
+      rgb=angleGradient(s.x,s.y);
+    } else {
     let a=s.x; let b=s.y;
     rgb=vec3f(
       .5+.25*(cos(a)+cos(b)),
       .5+.25*(sin(a)+cos(b+1.0471975512)),
       .5+.25*(cos(a+1.0471975512)+sin(b))
     );
+    }
   }
   colours[id.x]=pack(rgb);
 }`;
