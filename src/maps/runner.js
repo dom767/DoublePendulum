@@ -1,3 +1,4 @@
+import { DEFAULT_MAP_DT_DENOM } from './metrics.js';
 import { MAP_STEPS } from '../physics/ensemble.js';
 
 export const DEFAULT_TILE_PIXELS = 131_072;
@@ -64,7 +65,7 @@ export class MapRunner {
   constructor() {
     this.generation = 0;
     this.target = MAP_STEPS;
-    this.dtDenom = 480;
+    this.dtDenom = DEFAULT_MAP_DT_DENOM;
     /** @type {import('./metrics.js').MapMetricId} */
     this.metric = 'final-angle';
     this.width = 0;
@@ -107,7 +108,7 @@ export class MapRunner {
     this.height = spec.height;
     this.totalPixels = spec.width * spec.height;
     this.target = spec.target ?? MAP_STEPS;
-    this.dtDenom = spec.dtDenom ?? 480;
+    this.dtDenom = spec.dtDenom ?? DEFAULT_MAP_DT_DENOM;
     this.metric = spec.metric ?? 'final-angle';
     const coarse = spec.preview !== false ? previewSize(spec.width, spec.height) : null;
     this.previewTile = coarse

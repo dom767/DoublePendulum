@@ -1,11 +1,14 @@
+import { MAP_STEPS } from '../physics/ensemble.js';
+
 import { drawLegend } from '../render/angle-colour.js';
 
 /** Default fixed-duration map step count. Physical duration T = N·Δt. */
-export const DEFAULT_MAP_STEPS = 1000;
+export const DEFAULT_MAP_STEPS = MAP_STEPS;
 export const MIN_MAP_STEPS = 10;
 export const MAX_MAP_STEPS = 100_000;
 /** Supported map timestep denominators (Δt = 1 / denom s). */
-export const DT_DENOMS = Object.freeze([480, 960, 1920]);
+export const DEFAULT_MAP_DT_DENOM = 240;
+export const DT_DENOMS = Object.freeze([240, 480, 960, 1920]);
 /** Perturbation (rad) used by the finite-time divergence metric (matches Single view's nearby trajectory). */
 export const SENSITIVITY_EPSILON = 0.0001;
 const MAX_ANGLE_SEP = Math.PI * Math.SQRT2;
@@ -118,7 +121,7 @@ export function sensitivityColourRGB(sepRad) {
 
 /** Draw the 2D torus key (final-angle) or 1D labelled scale bar (first-flip / sensitivity).
  * @param {HTMLCanvasElement} canvas @param {MapMetricId} metricId @param {number} steps @param {number} dtDenom */
-export function drawMetricLegend(canvas, metricId, steps = DEFAULT_MAP_STEPS, dtDenom = 480) {
+export function drawMetricLegend(canvas, metricId, steps = DEFAULT_MAP_STEPS, dtDenom = DEFAULT_MAP_DT_DENOM) {
   if (metricId === 'final-angle') {
     drawLegend(canvas);
     return;

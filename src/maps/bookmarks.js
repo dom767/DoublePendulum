@@ -1,4 +1,4 @@
-import { DEFAULT_MAP_STEPS, MIN_MAP_STEPS, MAX_MAP_STEPS, isValidMetric, isValidDtDenom } from './metrics.js';
+import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS, MIN_MAP_STEPS, MAX_MAP_STEPS, isValidMetric, isValidDtDenom } from './metrics.js';
 import { wrap180 } from '../physics/domain-view.js';
 
 export const BOOKMARK_STORAGE_KEY = 'double-pendulum:bookmarks:v1';
@@ -23,22 +23,22 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
   Object.freeze({
     id: 'builtin:full',
     name: 'Full angle domain · final angles',
-    note: 'Full −180°…+180° torus after N = 1000 steps at Δt = 1/480 s.',
+    note: 'Full −180°…+180° torus after N = 2000 steps at Δt = 1/240 s.',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 360, span2: 360 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: DEFAULT_MAP_DT_DENOM,
     metric: 'final-angle',
     p: EQUAL_P
   }),
   Object.freeze({
     id: 'builtin:low-energy',
     name: 'Low-energy basin (candidate regular)',
-    note: 'Near downward equilibrium where energy stays below the flip threshold; check at smaller Δt at the fixed 1,000 steps.',
+    note: 'Near downward equilibrium where energy stays below the flip threshold; check at smaller Δt at the fixed 2,000 steps.',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 120, span2: 120 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: DEFAULT_MAP_DT_DENOM,
     metric: 'first-flip',
     p: EQUAL_P
   }),
@@ -49,7 +49,7 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
     builtin: true,
     domain: { center1: 110, center2: 0, span1: 80, span2: 80 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: DEFAULT_MAP_DT_DENOM,
     metric: 'first-flip',
     p: EQUAL_P
   }),
@@ -60,7 +60,7 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
     builtin: true,
     domain: { center1: 110, center2: 100, span1: 20, span2: 20 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: DEFAULT_MAP_DT_DENOM,
     metric: 'final-angle',
     p: EQUAL_P
   }),
@@ -71,18 +71,18 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
     builtin: true,
     domain: { center1: 110, center2: 100, span1: 2, span2: 2 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: DEFAULT_MAP_DT_DENOM,
     metric: 'sensitivity',
     p: EQUAL_P
   }),
   Object.freeze({
     id: 'builtin:refinement',
     name: 'Refinement check at half timestep',
-    note: 'Low-energy candidate region at 1/960 s for 1000 steps (T = 1.042 s).',
+    note: 'Low-energy candidate region at 1/480 s for 2000 steps (T = 4.167 s).',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 120, span2: 120 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 960,
+    dtDenom: 480,
     metric: 'first-flip',
     p: EQUAL_P
   })
@@ -108,7 +108,7 @@ function normaliseSaved(raw) {
     builtin: false,
     domain: { center1: wrap180(d.center1), center2: wrap180(d.center2), span1: d.span1, span2: d.span2 },
     steps: DEFAULT_MAP_STEPS,
-    note:steps!==DEFAULT_MAP_STEPS?'Legacy bookmark normalized to 1,000 steps.':raw.note,
+    note:steps!==DEFAULT_MAP_STEPS?'Legacy bookmark normalized to 2,000 steps.':raw.note,
     dtDenom: raw.dtDenom,
     metric: raw.metric,
     p: { l1: p.l1, l2: p.l2, m1: p.m1, m2: p.m2 }

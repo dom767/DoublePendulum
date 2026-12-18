@@ -1,4 +1,4 @@
-import { DEFAULT_MAP_STEPS, MIN_MAP_STEPS, MAX_MAP_STEPS, isValidMetric, isValidDtDenom } from './metrics.js';
+import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS, MIN_MAP_STEPS, MAX_MAP_STEPS, isValidMetric, isValidDtDenom } from './metrics.js';
 import { wrap180 } from '../physics/domain-view.js';
 
 /** @typedef {{
@@ -76,7 +76,7 @@ export function decodeShareHash(hash) {
     return { ok: false, error: `Shared step count must be an integer between ${MIN_MAP_STEPS} and ${MAX_MAP_STEPS}.` };
   }
   const dtRaw = params.get('dt');
-  const dtDenom = dtRaw === null || dtRaw === '' ? 480 : Number(dtRaw);
+  const dtDenom = dtRaw === null || dtRaw === '' ? DEFAULT_MAP_DT_DENOM : Number(dtRaw);
   if (!isValidDtDenom(dtDenom)) {
     return { ok: false, error: 'Unsupported shared timestep Δt.' };
   }
@@ -93,7 +93,7 @@ export function decodeShareHash(hash) {
   }
   return {
     ok: true,
-    notice:steps!==DEFAULT_MAP_STEPS?'Legacy map normalized to 1,000 steps.':'',
+    notice:steps!==DEFAULT_MAP_STEPS?'Legacy map normalized to 2,000 steps.':'',
     state: {
       mode: modeRaw,
       fieldRun: runRaw,

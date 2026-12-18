@@ -18,7 +18,7 @@ import { setupAngleDomain, readDomain, readFieldDomain, writeFieldDomain } from 
 import { storyFrame, storyEnsemble, STORY_DURATION } from './story/grid-story.js';
 import { StoryGridView } from './views/story-grid.js';
 import { MapRunner } from './maps/runner.js';
-import { DEFAULT_MAP_STEPS, MAP_METRICS, isValidMetric, isValidDtDenom, formatDt, physicalDuration, drawMetricLegend } from './maps/metrics.js';
+import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS, MAP_METRICS, isValidMetric, isValidDtDenom, formatDt, physicalDuration, drawMetricLegend } from './maps/metrics.js';
 import { BookmarkStore } from './maps/bookmarks.js';
 import { encodeShareHash, decodeShareHash } from './maps/state.js';
 
@@ -43,7 +43,7 @@ drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
 let ensemble=createEnsemble(10,{center1:0,center2:0,span1:360,span2:360});
 let mode='single', requestedMode='single', selected=0, fieldRun='animate';
 /** @type {import('./maps/metrics.js').MapMetricId} */ let mapMetric='final-angle';
-let mapSteps=DEFAULT_MAP_STEPS, mapDtDenom=480, mapPreview=true;
+let mapSteps=DEFAULT_MAP_STEPS, mapDtDenom=DEFAULT_MAP_DT_DENOM, mapPreview=true;
 let pendingConfig;
 let p={l1:1,l2:1,m1:1,m2:1}, grow=false, time=0, steps=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let states=new Float32Array([110*Math.PI/180,100*Math.PI/180,0,0,110*Math.PI/180+.0001,100*Math.PI/180,0,0]);
@@ -156,7 +156,7 @@ function readMapSteps() {
 }
 function readMapDtDenom() {
   const d=Number(input('map-dt').value);
-  return isValidDtDenom(d)?d:480;
+  return isValidDtDenom(d)?d:DEFAULT_MAP_DT_DENOM;
 }
 function updateDurationReadout() {
   const n=readMapSteps(), dt=readMapDtDenom(), T=physicalDuration(n,dt);
@@ -268,7 +268,7 @@ element('defaults').addEventListener('click',()=>{
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);
-  input('map-dt').value='480';input('map-preview').checked=true;
+  input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);input('map-preview').checked=true;
   element('share-status').textContent=''; element('bookmark-status').textContent='';
   try { if(globalThis.location?.hash) globalThis.history?.replaceState?.(null,'',globalThis.location.pathname+globalThis.location.search); } catch {}
   updateDurationReadout();

@@ -36,8 +36,8 @@
         <label>Map mode<select id="field-run"><option value="animate">Animate</option><option value="map">Fixed Map</option></select></label>
         <div id="map-controls" class="sub-group hidden">
           <label>Map metric<select id="map-metric"><option value="final-angle">Final angles (θ₁, θ₂)</option><option value="first-flip">First flip time</option><option value="sensitivity">Nearby divergence (δθ)</option></select></label>
-          <div class="pair"><label>Fixed steps<input id="map-steps" type="number" value="1000" readonly></label><label>Timestep Δt<select id="map-dt"><option value="480" selected>1/480 s</option><option value="960">1/960 s (½×)</option><option value="1920">1/1920 s (¼×)</option></select></label></div>
-          <p id="map-duration" class="mono-note">T = N·Δt = 2.083 s</p>
+          <div class="pair"><label>Fixed steps<input id="map-steps" type="number" value="2000" readonly></label><label>Timestep Δt<select id="map-dt"><option value="240" selected>1/240 s</option><option value="480">1/480 s (½×)</option><option value="960">1/960 s (¼×)</option><option value="1920">1/1920 s (⅛×)</option></select></label></div>
+          <p id="map-duration" class="mono-note">T = N·Δt = 8.333 s</p>
           <label class="check"><input id="map-preview" type="checkbox" checked> Coarse preview before full map</label>
           <p class="hint">Metric and preview apply immediately. Δt, domain, lengths and masses apply with Apply and restart.</p>
         </div>
@@ -94,7 +94,7 @@
     <p>No friction. Zero initial velocities. Gravity 9.81 m/s². All integration runs on WebGPU.</p>
   </aside>
   <div id="view-status" role="status">Initialising WebGPU…</div>
-  <div id="render-status" class="hidden" role="status"><div id="render-fill"></div><span id="render-label">Map 0 / 1000</span></div>
+  <div id="render-status" class="hidden" role="status"><div id="render-fill"></div><span id="render-label">Map 0 / 2000</span></div>
   <div class="caption"><span id="phase">A predictable rhythm</span><p id="explanation">Back and forth, a single pendulum repeats its swing. With no friction, the same starting conditions give the same steady rhythm.</p></div>
   <aside id="story-timeline" class="hidden" aria-label="Story timeline">
     <details open><summary>Story timeline</summary>
@@ -121,7 +121,7 @@
     <button id="single-toggle" aria-label="Single pendulum" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 6 8-10 8"/></svg><span>Single</span></button>
     <button id="grid-toggle" aria-label="Show pendulum grid" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg><span id="grid-label">Grid</span></button>
     <button id="field-toggle" aria-label="Show angle map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/></svg><span id="field-label">Map</span></button>
-    <button id="fixed-map-toggle" aria-label="Show fixed map after 1,000 steps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 3v18M15 3v18M3 15h18"/></svg><span>Fixed Map</span></button>
+    <button id="fixed-map-toggle" aria-label="Show fixed map after 2,000 steps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 3v18M15 3v18M3 15h18"/></svg><span>Fixed Map</span></button>
   </nav>
   <aside id="map-inspector" class="hidden" aria-label="Selected map pendulum">
 <h2>Selected starting point</h2><p id="map-point-angles"></p><canvas id="map-point-view" aria-label="Selected pendulum animation"></canvas><p id="map-point-time"></p><button id="map-point-restart">Restart preview</button><button id="map-point-single">Open in Single</button><button id="map-point-close">Close</button>
