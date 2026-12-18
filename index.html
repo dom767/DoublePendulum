@@ -35,14 +35,10 @@
       <div id="field-controls" class="hidden">
         <label>Map mode<select id="field-run"><option value="animate">Animate</option><option value="map">Fixed Map</option></select></label>
         <div id="map-controls" class="sub-group hidden">
-          <label>Render strategy<select id="map-render"><option value="batch" selected>Full screen 1×1 · single batch</option><option value="progressive">2×2 preview + tiled refinement</option></select></label>
           <label>Map metric<select id="map-metric"><option value="final-angle">Final angles (θ₁, θ₂)</option><option value="first-flip">First flip time</option><option value="sensitivity">Nearby divergence (δθ)</option></select></label>
           <div class="pair"><label>Fixed steps<input id="map-steps" type="number" value="2000" readonly></label><label>Timestep Δt<select id="map-dt"><option value="240" selected>1/240 s</option><option value="480">1/480 s (½×)</option><option value="960">1/960 s (¼×)</option><option value="1920">1/1920 s (⅛×)</option></select></label></div>
           <p id="map-duration" class="mono-note">T = N·Δt = 8.333 s</p>
-          <label>Pan preview sampling<select id="map-pan-density"><option value="2" selected>2×2 pixels (faster)</option><option value="1">1×1 pixel (finer)</option></select></label>
-          <p class="hint">Applies during dragging and zooming. Full resolution returns on release. Tab only; resets on reload.</p>
-          <label class="check"><input id="map-preview" type="checkbox" checked> Coarse preview before full map</label>
-          <p class="hint">Metric and preview apply immediately. Δt, domain, lengths and masses apply with Apply and restart.</p>
+          <p class="hint">Metric applies immediately. Δt, domain, lengths and masses apply with Apply and restart.</p>
         </div>
         <label>Starting domain<select id="field-domain-preset"><option value="full">Full angle domain</option><option value="neighbourhood">Neighbourhood · 20°</option><option value="nearby">Nearly identical · 0.02°</option><option value="custom">Custom domain</option></select></label>
         <div class="pair"><label>θ₁ centre (°)<input id="field-center1" type="number" step="any" value="0" required></label><label>θ₂ centre (°)<input id="field-center2" type="number" step="any" value="0" required></label></div>

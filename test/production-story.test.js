@@ -15,6 +15,8 @@ function fixture() {
     const gpu={destroyed:false,maxCount:131072,
       destroy(){this.destroyed=true;},
       resetStates(initial){states=initial.slice();calls.push({gpu,kind:'reset',states:states.slice()});},
+      resetMetricStates(initial){this.resetStates(initial);},
+      async advanceMetricInPlace(count,p,_metric,dt){return this.advanceInPlace(count,p,dt);},
       async advance(count,p,dt){calls.push({gpu,kind:'advance',count,p,dt});return states.slice();},
       async advanceVarying(count,at){calls.push({gpu,kind:'varying',count,first:at(0),last:at(count-1)});return states.slice();},
       async advanceInPlace(count,p,dt){calls.push({gpu,kind:'inplace',count,p,dt});},

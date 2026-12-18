@@ -205,14 +205,12 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   const {nodes,calls,copied,tick}=await boot(true,true);
   let clock=100;
   await tick(clock+=16);
-  nodes.get('map-render').value='progressive';
   // Open curated low-energy candidate regular bookmark (first-flip, 120° span).
   nodes.get('bookmark-select').value='builtin:low-energy';
   nodes.get('bookmark-load').listeners.click();
   await tick(clock+=16);
   assert.equal(nodes.get('app').classList.contains('field-mode'),true);
-  assert.equal(nodes.get('render-status').classList.contains('is-preview'),true,'Preview is distinctly marked before full map completes');
-  assert.match(nodes.get('render-label').textContent,/Preview/);
+  assert.match(nodes.get('render-label').textContent,/Complete/,'One complete frame is displayed after readback');
   for(let i=0;i<90;i++) await tick(clock+=16);
   assert.equal(nodes.get('render-status').classList.contains('is-preview'),false,'Preview flag clears once all full-res tiles complete');
   assert.match(nodes.get('render-label').textContent,/Complete.*N=2000/);
@@ -338,7 +336,7 @@ test('number shortcuts select palettes, protect inputs and restore palette 4 def
 });
 
 
-test('Fixed Map integrates newly visible tiles before a pan is released',async()=>{
+test('Fixed Map integrates the whole screen before a pan is released',async()=>{
   const {nodes,calls,tick}=await boot(true,true);
   await tick(100);nodes.get('fixed-map-toggle').listeners.click();
   for(let i=0;i<30;i++)await tick(116+i*16);
@@ -348,11 +346,12 @@ test('Fixed Map integrates newly visible tiles before a pan is released',async()
   surface.listeners.pointermove({...event,type:'pointermove',clientX:400});
   const before=calls.filter(call=>call.kind==='inplace').length;
   await tick(700);
-  assert.ok(calls.filter(call=>call.kind==='inplace').length>before,'GPU work begins while the pointer remains held');
-  assert.match(nodes.get('render-label').textContent,/Pan preview/);
+  assert.deepEqual(calls.filter(call=>call.kind==='inplace').slice(before).map(call=>call.count),[2000],
+    'A held pan submits one 2000-step full-screen batch');
+  assert.match(nodes.get('render-label').textContent,/Whole-screen/);
   surface.listeners.pointerup({...event,type:'pointerup',clientX:400});
   await tick(716);await tick(732);
-  assert.doesNotMatch(nodes.get('render-label').textContent,/Pan preview/,'Release resumes full-resolution refinement');
+  assert.doesNotMatch(nodes.get('render-label').textContent,/Whole-screen/,'Release resumes the whole-screen render');
 });
 
 

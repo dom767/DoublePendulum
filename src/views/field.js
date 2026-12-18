@@ -33,6 +33,9 @@ export class FieldView {
     this.previewCtx.putImageData(img,0,0);
     this.previewWidth=width;this.previewHeight=height;this.hasPreview=true;
   }
+  /** Replace the map with one complete frame.
+   * @param {Uint8ClampedArray} colours @param {number} width @param {number} height */
+  setFrame(colours,width,height){this.clear();this.putTile(colours,width,height,0,height);}
   /** Write one completed full-resolution row tile into the offscreen buffer.
    * @param {Uint8ClampedArray} colours @param {number} width @param {number} height @param {number} rowStart @param {number} rowEnd */
   putTile(colours,width,height,rowStart,rowEnd) {
@@ -51,31 +54,27 @@ export class FieldView {
     this.width=width;this.height=height;
     this.hasFullFrame=this.completedBands.reduce((sum,b)=>sum+(b.rowEnd-b.rowStart),0)>=height;
   }
-  /** Overlay completed angle-space tiles at their current viewport positions.
-   * @param {import('../maps/pan-tiles.js').PanTile[]} tiles @param {import('../physics/ensemble.js').AngleDomain} domain */
-  drawPanTiles(tiles,domain) {
-    const ctx=this.ctx;if(!ctx)return;
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
-    ctx.save();ctx.imageSmoothingEnabled=false;
-    for(const tile of tiles) {
-      if(!tile.image) {
-        tile.image=document.createElement('canvas');tile.image.width=tile.size;tile.image.height=tile.size;
-        const context=tile.image.getContext('2d');if(!context)continue;
-        const image=new ImageData(tile.size,tile.size);image.data.set(tile.colours);context.putImageData(image,0,0);
-      }
-      const d=tile.domain;
-      const x=(d.center1-d.span1/2-domain.center1+domain.span1/2)/domain.span1*w;
-      const y=(domain.center2+domain.span2/2-d.center2-d.span2/2)/domain.span2*h;
-      ctx.drawImage(tile.image,x,y,d.span1/domain.span1*w,d.span2/domain.span2*h);
+  /** Draw one completed whole-screen frame projected into the current angle view.
+   * @param {import('../maps/full-frame.js').MapFrame|null} frame @param {import('../physics/ensemble.js').AngleDomain} domain */
+  drawPanFrame(frame,domain) {
+    const ctx=this.ctx;if(!ctx||!frame)return;
+    if(!frame.image) {
+      frame.image=document.createElement('canvas');frame.image.width=frame.width;frame.image.height=frame.height;
+      const context=frame.image.getContext('2d');if(!context)return;
+      const image=new ImageData(frame.width,frame.height);image.data.set(frame.colours);context.putImageData(image,0,0);
     }
-    ctx.restore();
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,d=frame.domain;
+    const x=(d.center1-d.span1/2-domain.center1+domain.span1/2)/domain.span1*w;
+    const y=(domain.center2+domain.span2/2-d.center2-d.span2/2)/domain.span2*h;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(frame.image,x,y,d.span1/domain.span1*w,d.span2/domain.span2*h);ctx.restore();
   }
   /** Retain the current panned image while the release-time full-resolution job starts. */
   capturePanPreview() {
     if(!this.previewCanvas){this.previewCanvas=document.createElement('canvas');this.previewCtx=this.previewCanvas.getContext('2d');}
     if(!this.previewCtx)return;
-    this.previewCanvas.width=Math.max(2,Math.ceil(this.canvas.clientWidth/2));
-    this.previewCanvas.height=Math.max(2,Math.ceil(this.canvas.clientHeight/2));
+    this.previewCanvas.width=Math.max(2,Math.round(this.canvas.clientWidth));
+    this.previewCanvas.height=Math.max(2,Math.round(this.canvas.clientHeight));
     this.previewCtx.drawImage(this.canvas,0,0,this.previewCanvas.width,this.previewCanvas.height);
     this.hasPreview=true;
   }

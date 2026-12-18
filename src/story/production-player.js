@@ -1,10 +1,10 @@
 import { DT, openingLength, openingVisualLength } from '../physics/pendulum.js';
-import { createEnsemble, createPixelField, pixelInitial, sampleField, sampleTile, DEG } from '../physics/ensemble.js';
+import { createEnsemble, createPixelField, pixelInitial, DEG } from '../physics/ensemble.js';
 import { ease, resetPoses, storyFrame } from './grid-story.js';
 import { StoryGridView } from '../views/story-grid.js';
 import { SingleView } from '../views/single.js';
 import { FieldView } from '../views/field.js';
-import { MapRunner } from '../maps/runner.js';
+import { renderFullFrame } from '../maps/full-frame.js';
 import { DEFAULT_MAP_DT_DENOM } from '../maps/metrics.js';
 import { compileProduction, productionFrame, productionPoints, productionCue, islandLocations } from './production-timeline.js';
 
@@ -20,7 +20,7 @@ export class ProductionPlayer {
     this.timeline=compileProduction();this.elapsed=0;this.index=-1;this.steps=0;this.previewSteps=0;
     this.accumulator=0;this.active=true;this.busy=false;this.seekTarget=null;this.ready=false;
     this.single=new SingleView(canvas);this.grid=new StoryGridView(canvas);this.field=new FieldView(canvas);
-    this.runner=new MapRunner();this.domain={...fullDomain};this.previousDomain={...fullDomain};
+    this.mapGeneration=0;this.domain={...fullDomain};this.previousDomain={...fullDomain};
     this.states=new Float32Array([110*DEG,100*DEG,0,0]);this.initial=this.states.slice();this.resetFrom=null;
     this.size=1;this.previousSize=1;this.colours=null;this.nineInitial=null;this.nineEnd=null;this.comparisonSteps=0;
     this.mapWidth=0;this.mapHeight=0;this.mapSteps=0;this.mapLive=false;this.mapPreparing=false;
@@ -28,7 +28,7 @@ export class ProductionPlayer {
     this.previews=Array.from({length:4},()=>{const canvas=document.createElement('canvas');return {canvas,view:new SingleView(canvas,true)};});
   }
   dispose() {
-    this.active=false;this.runner.cancel();
+    this.active=false;this.mapGeneration++;
     if(!this.busy)this.release();
   }
   release(){this.gpu.destroy();this.mapGPU.destroy();this.previewGPU.destroy();}
@@ -36,7 +36,7 @@ export class ProductionPlayer {
   seek(index) {
     // Reconstruct sequentially rather than substituting independently sampled poses.
     this.seekTarget=this.timeline.entries[index].start;this.elapsed=0;this.index=-1;this.ready=false;
-    this.accumulator=0;this.steps=0;this.runner.cancel();this.field.clear();this.mapPreparing=false;
+    this.accumulator=0;this.steps=0;this.mapGeneration++;this.field.clear();this.mapPreparing=false;
   }
   capture(target) {target.width=this.canvas.width;target.height=this.canvas.height;target.getContext('2d')?.drawImage(this.canvas,0,0);}
   overlay(target,alpha) {
@@ -57,19 +57,18 @@ export class ProductionPlayer {
   }
   dimensions() {return {width:Math.max(2,Math.round(this.canvas.clientWidth)),height:Math.max(2,Math.round(this.canvas.clientHeight))};}
   startMap(domain,live=false) {
+    this.mapGeneration++;
     const {width,height}=this.dimensions();this.mapWidth=width;this.mapHeight=height;this.domain={...domain};
     this.field.clear();this.colours=null;this.mapSteps=0;this.mapLive=live;
     if(live){const field=createPixelField(width,height,domain);this.mapGPU.resetStates(field.initial,true);this.mapPreparing=false;}
-    else {this.mapPreparing=true;this.runner.begin({width,height,target:2000,dtDenom:DEFAULT_MAP_DT_DENOM,preview:true,maxTilePixels:Math.min(131072,this.mapGPU.maxCount??131072)});}
+    else this.mapPreparing=true;
   }
   async pumpMap() {
-    await this.runner.pumpTile({
-      loadTile:tile=>this.mapGPU.resetStates(tile.isPreview?sampleField(tile.width,tile.height,this.domain):sampleTile(this.mapWidth,this.mapHeight,tile.rowStart,tile.rowEnd,this.domain),true),
-      advance:batch=>this.mapGPU.advanceInPlace(batch,this.p,1/DEFAULT_MAP_DT_DENOM),
-      readColours:()=>this.mapGPU.readColours(0,2000),
-      commitTile:(tile,colours)=>{if(!this.active)return;if(tile.isPreview)this.field.setPreview(colours,tile.width,tile.height);else this.field.putTile(colours,this.mapWidth,this.mapHeight,tile.rowStart,tile.rowEnd);}
-    },this.runner.generation,2);
-    this.mapPreparing=!this.runner.complete;
+    const generation=this.mapGeneration;
+    const colours=await renderFullFrame(this.mapGPU,{width:this.mapWidth,height:this.mapHeight,
+      domain:{...this.domain},p:this.p,steps:2000,dtDenom:DEFAULT_MAP_DT_DENOM,metric:'final-angle'});
+    if(!this.active||generation!==this.mapGeneration)return;
+    this.field.setFrame(colours,this.mapWidth,this.mapHeight);this.mapPreparing=false;
   }
   selectNeighbours() {
     const row=Math.floor(this.mapHeight/2),col=Math.floor(this.mapWidth/2);
