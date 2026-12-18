@@ -40,7 +40,7 @@ test('two-minute script exports and validates every editable point atomically',(
   assert.throws(()=>importProduction({version:2,points:productionPoints}));
 });
 
-test('all stages run, exact neighbours replay 2000 steps, and every map receives 2000 steps',async()=>{
+test('all stages run, exact neighbours replay 1000 steps, and every map receives 1000 steps',async()=>{
   const {player,calls,forks}=fixture();const seen=new Set();
   for(let i=0;i<10000&&player.elapsed<120;i++) {
     const frame=await player.tick(.1,false);seen.add(frame.point.id);
@@ -54,7 +54,7 @@ test('all stages run, exact neighbours replay 2000 steps, and every map receives
     if(call.kind==='reset')replaySteps[++replay]=0;
     else if(call.kind==='advance')replaySteps[replay]+=call.count;
   }
-  assert.deepEqual(replaySteps,[2000,2000,2000,2000]);
+  assert.deepEqual(replaySteps,[1000,1000,1000,1000]);
   for(let i=0;i<4;i++) {
     const domain=islandLocations[i];
     for(let cell=0;cell<4;cell++) {
@@ -68,7 +68,7 @@ test('all stages run, exact neighbours replay 2000 steps, and every map receives
     if(call.kind==='reset'){if(current!==null)mapRuns.push(current);current=0;}
     if(call.kind==='inplace')current+=call.count;
   }
-  mapRuns.push(current);assert.equal(mapRuns.length,6);assert.ok(mapRuns.slice(1).every(n=>n===2000));
+  mapRuns.push(current);assert.equal(mapRuns.length,6);assert.ok(mapRuns.slice(1).every(n=>n===1000));
   assert.equal(mapRuns[0],5/DT,'The live pixel field runs for all five simulation seconds');
   const gridRuns=[];let gridRun=null;
   for(const call of calls.filter(c=>c.gpu===forks[0])) {
@@ -92,7 +92,7 @@ test('animation phases follow the approved holds, fades, five-second replays and
   assert.equal(productionCue('pixels',8).live,false);assert.equal(productionCue('pixels',8).staticBlend,0);
   assert.equal(productionCue('pixels',9).staticBlend,.5);assert.equal(productionCue('pixels',10).staticBlend,1);
   for(const id of ['island-three','island-four']) {
-    assert.equal(productionCue(id,2).neighbourTarget,0);assert.equal(productionCue(id,4.5).neighbourTarget,1000);assert.equal(productionCue(id,7).neighbourTarget,2000);
+    assert.equal(productionCue(id,2).neighbourTarget,0);assert.equal(productionCue(id,4.5).neighbourTarget,500);assert.equal(productionCue(id,7).neighbourTarget,1000);
   }
   assert.equal(islandLocations[2].span1,islandLocations[3].span1);assert.equal(islandLocations[2].span2,islandLocations[3].span2);
 });

@@ -93,7 +93,7 @@ export function decodeShareHash(hash) {
   }
   return {
     ok: true,
-    notice:steps!==DEFAULT_MAP_STEPS?'Legacy map normalized to 2,000 steps.':'',
+    notice:steps!==DEFAULT_MAP_STEPS?'Legacy map normalized to 1,000 steps.':'',
     state: {
       mode: modeRaw,
       fieldRun: runRaw,

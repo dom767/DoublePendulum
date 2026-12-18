@@ -14,33 +14,33 @@ function preview(options={}) {
   return {inspector,calls,ui};
 }
 
-test('fixed preview keeps running and freezes an exact 2000-step ghost',async()=>{
-  const {inspector,calls,ui}=preview({dt:1/240});
+test('fixed preview keeps running and freezes an exact 1000-step ghost',async()=>{
+  const {inspector,calls,ui}=preview({dt:1/120});
   for(let i=0;i<100;i++)await inspector.tick(.1,false,1);
-  assert.ok(inspector.steps>2000);
-  assert.ok(calls.every(c=>c.dt===1/240));
-  assert.deepEqual(Array.from(inspector.ghost),[2000,2000,0,0]);
+  assert.ok(inspector.steps>1000);
+  assert.ok(calls.every(c=>c.dt===1/120));
+  assert.deepEqual(Array.from(inspector.ghost),[1000,1000,0,0]);
   const frozen=inspector.ghost.slice();
   await inspector.tick(1,false,1);
   assert.deepEqual(inspector.ghost,frozen);
-  assert.equal(ui.clock.textContent,`t = ${(inspector.steps/240).toFixed(3)} s`);
+  assert.equal(ui.clock.textContent,`t = ${(inspector.steps/120).toFixed(3)} s`);
   assert.equal(ui.stepCount.textContent,`${inspector.steps} steps`);
   inspector.restart();
   assert.equal(inspector.ghost,null);
   await inspector.tick(1,true,1);
   assert.equal(inspector.steps,0);
   await inspector.tick(.01,false,1);
-  assert.ok(inspector.steps>0&&inspector.steps<2000);
+  assert.ok(inspector.steps>0&&inspector.steps<1000);
 });
 
 test('catch-up batches stop exactly at the ghost boundary before continuing',async()=>{
   const {inspector}=preview();
-  for(let i=0;i<4;i++)await inspector.tick(0,true,1,2500);
-  assert.equal(inspector.steps,2000);
-  assert.equal(inspector.ghost[0],2000);
-  await inspector.tick(0,true,1,2500);
-  assert.equal(inspector.steps,2500);
-  assert.equal(inspector.ghost[0],2000);
+  for(let i=0;i<2;i++)await inspector.tick(0,true,1,1500);
+  assert.equal(inspector.steps,1000);
+  assert.equal(inspector.ghost[0],1000);
+  await inspector.tick(0,true,1,1500);
+  assert.equal(inspector.steps,1500);
+  assert.equal(inspector.ghost[0],1000);
 });
 
 test('live preview catches up while paused and follows completed map steps without overshooting',async()=>{

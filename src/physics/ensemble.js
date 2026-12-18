@@ -1,6 +1,6 @@
 export const DEG = Math.PI/180;
 /** Default fixed-duration map length (milestone 3/4). Physical T = N·Δt. */
-export const MAP_STEPS = 2000;
+export const MAP_STEPS = 1000;
 /** @typedef {{center1:number,center2:number,span1:number,span2:number}} AngleDomain */
 export const presets = Object.freeze({
   full: {center1:0,center2:0,span1:360,span2:360},

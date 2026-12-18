@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PanFrames, FullMapJob, renderFullFrame } from '../src/maps/full-frame.js';
 
-const spec={width:80,height:60,domain:{center1:0,center2:0,span1:360,span2:360},p:{l1:1,l2:1,m1:1,m2:1},steps:2000,dtDenom:240,metric:/** @type {const} */('final-angle')};
+const spec={width:80,height:60,domain:{center1:0,center2:0,span1:360,span2:360},p:{l1:1,l2:1,m1:1,m2:1},steps:1000,dtDenom:120,metric:/** @type {const} */('final-angle')};
 
 test('one renderer samples the full screen, integrates all steps once and reads one complete image',async()=>{
   const calls=[],shared=new Uint8ClampedArray(80*60*4);
   const gpu=/** @type {any} */({
     resetMetricStates(states,metric){calls.push('reset');assert.equal(states.length,80*60*4);assert.equal(metric,'final-angle');},
-    async advanceMetricInPlace(count,p,metric,dt,offset){calls.push('advance');assert.equal(count,2000);assert.equal(dt,1/240);assert.equal(offset,0);},
-    async readColours(mode,count){calls.push('read');assert.equal(mode,0);assert.equal(count,2000);return shared;}
+    async advanceMetricInPlace(count,p,metric,dt,offset){calls.push('advance');assert.equal(count,1000);assert.equal(dt,1/120);assert.equal(offset,0);},
+    async readColours(mode,count){calls.push('read');assert.equal(mode,0);assert.equal(count,1000);return shared;}
   });
   const colours=await renderFullFrame(gpu,spec);
   assert.deepEqual(calls,['reset','advance','read']);
@@ -38,6 +38,6 @@ test('cancelling a whole-frame render prevents its readback from replacing the n
   frames.request(spec);const work=frames.pump();frames.cancel();
   release(new Uint8ClampedArray(80*60*4));await work;
   assert.equal(frames.frame,null);assert.equal(frames.pending,null);
-  const job=new FullMapJob();const generation=job.begin({target:2000,dtDenom:240});
+  const job=new FullMapJob();const generation=job.begin({target:1000,dtDenom:120});
   job.cancel();assert.notEqual(generation,job.generation);assert.equal(job.complete,false);
 });

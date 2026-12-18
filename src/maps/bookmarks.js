@@ -22,7 +22,7 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
   Object.freeze({
     id: 'builtin:full',
     name: 'Full angle domain · final angles',
-    note: 'Full −180°…+180° square after N = 2000 steps at Δt = 1/240 s.',
+    note: 'Full −180°…+180° square after N = 1000 steps at Δt = 1/120 s.',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 360, span2: 360 },
     steps: DEFAULT_MAP_STEPS,
@@ -33,7 +33,7 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
   Object.freeze({
     id: 'builtin:low-energy',
     name: 'Low-energy basin (candidate regular)',
-    note: 'Near downward equilibrium where energy stays below the flip threshold; check at smaller Δt at the fixed 2,000 steps.',
+    note: 'Near downward equilibrium where energy stays below the flip threshold; check at smaller Δt at the fixed 1,000 steps.',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 120, span2: 120 },
     steps: DEFAULT_MAP_STEPS,
@@ -77,11 +77,11 @@ export const BUILTIN_BOOKMARKS = Object.freeze([
   Object.freeze({
     id: 'builtin:refinement',
     name: 'Refinement check at half timestep',
-    note: 'Low-energy candidate region at 1/480 s for 2000 steps (T = 4.167 s).',
+    note: 'Low-energy candidate region at 1/240 s for 1000 steps (T = 4.167 s).',
     builtin: true,
     domain: { center1: 0, center2: 0, span1: 120, span2: 120 },
     steps: DEFAULT_MAP_STEPS,
-    dtDenom: 480,
+    dtDenom: 240,
     metric: 'first-flip',
     p: EQUAL_P
   })
@@ -107,7 +107,7 @@ function normaliseSaved(raw) {
     builtin: false,
     domain: { center1: d.center1, center2: d.center2, span1: d.span1, span2: d.span2 },
     steps: DEFAULT_MAP_STEPS,
-    note:steps!==DEFAULT_MAP_STEPS?'Legacy bookmark normalized to 2,000 steps.':raw.note,
+    note:steps!==DEFAULT_MAP_STEPS?'Legacy bookmark normalized to 1,000 steps.':raw.note,
     dtDenom: raw.dtDenom,
     metric: raw.metric,
     p: { l1: p.l1, l2: p.l2, m1: p.m1, m2: p.m2 }

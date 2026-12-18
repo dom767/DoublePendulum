@@ -1,3 +1,4 @@
+import { DEFAULT_MAP_STEPS, DEFAULT_MAP_DT_DENOM } from '../maps/metrics.js';
 /** Read-only animation directions from the approved two-minute script. */
 export const productionDirections=Object.freeze([
   'Show the single pendulum swinging. Keep the camera still.',
@@ -9,7 +10,7 @@ export const productionDirections=Object.freeze([
   'Start all 256 pendulums together. Hold the camera while the pendulums and their colours evolve.',
   'Pause. Over four seconds, expand to 64 × 64, morph to the new starting poses and pull back. Run together for six seconds. Let individual rods disappear as they become too small to read.',
   'Over three seconds, crossfade into the full-screen pixel map. Run for five seconds, then pause and transition to the static map over two seconds. Keep the angle axes aligned through the transition.',
-  'Centre the map on (−113.05, −82.19) degrees. Mark four adjacent pixels and show their pendulums alongside the map. Replay their first 2,000 integration steps together, leaving a brief final hold.',
+  'Centre the map on (−113.05, −82.19) degrees. Mark four adjacent pixels and show their pendulums alongside the map. Replay their first 1,000 integration steps together, leaving a brief final hold.',
   'Move to (−118.1588, 29.2342) degrees and zoom to reveal the smaller region. Select four adjacent pixels and replay their pendulums together.',
   'Move and zoom to (−127.5365, 121.1413) degrees over two seconds. Show four adjacent pixels and run their pendulums alongside the map for five seconds.',
   'Pan to (−166.1272, −109.7710) degrees over two seconds. Select four adjacent pixels and replay their pendulums for five seconds.',
@@ -54,7 +55,7 @@ export function productionCue(id,local) {
     colour:id==='colour'?Math.min(1,Math.max(0,local/3)):0,
     live:id==='pixels'&&local>=3&&local<8,
     staticBlend:id==='pixels'?Math.min(1,Math.max(0,(local-8)/2)):0,
-    neighbourTarget:Math.min(2000,Math.floor(Math.max(0,local-2)*(id==='island-three'||id==='island-four'?400:480)+1e-7))
+    neighbourTarget:Math.min(DEFAULT_MAP_STEPS,Math.floor(Math.max(0,local-2)*(id==='island-three'||id==='island-four'?DEFAULT_MAP_STEPS/5:2*DEFAULT_MAP_DT_DENOM)+1e-7))
   };
 }
 

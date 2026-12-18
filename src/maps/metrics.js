@@ -7,8 +7,8 @@ export const DEFAULT_MAP_STEPS = MAP_STEPS;
 export const MIN_MAP_STEPS = 10;
 export const MAX_MAP_STEPS = 100_000;
 /** Supported map timestep denominators (Δt = 1 / denom s). */
-export const DEFAULT_MAP_DT_DENOM = 240;
-export const DT_DENOMS = Object.freeze([240, 480, 960, 1920]);
+export const DEFAULT_MAP_DT_DENOM = 120;
+export const DT_DENOMS = Object.freeze([120, 240, 480, 960, 1920]);
 /** Perturbation (rad) used by the finite-time divergence metric (matches Single view's nearby trajectory). */
 export const SENSITIVITY_EPSILON = 0.0001;
 const MAX_ANGLE_SEP = Math.PI * Math.SQRT2;

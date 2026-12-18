@@ -26,7 +26,7 @@ async function boot(supported=false,desktop=false,options={}) {
   nodes.get('speed').value='1';nodes.get('opening').value='fixed';
   nodes.get('grid-size').value='10';nodes.get('colour-source').value='current';
   nodes.get('field-run').value='animate';
-  nodes.get('map-metric').value='final-angle';nodes.get('map-dt').value='240';
+  nodes.get('map-metric').value='final-angle';nodes.get('map-dt').value='120';
   nodes.get('domain-preset').value='full';nodes.get('field-domain-preset').value='full';
   const frames=[],calls=[],copied=[];
   const storageMap=new Map();
@@ -178,7 +178,7 @@ test('autoplay follows the two-minute story, replays neighbours and hands off to
   assert.equal(nodes.get('app').classList.contains('story-mode'),false);
 });
 
-test('pixel field matches the canvas, animates in place, then maps exactly 2000 steps',async()=>{
+test('pixel field matches the canvas, animates in place, then maps exactly 1000 steps',async()=>{
   const {nodes,calls,tick}=await boot(true);
   nodes.get('field-run').value='animate';
   nodes.get('field-toggle').listeners.click();await tick(100);await tick(116);
@@ -192,8 +192,8 @@ test('pixel field matches the canvas, animates in place, then maps exactly 2000 
   let clock=132;
   for(let i=0;i<80;i++)await tick(clock+=16);
   const inplace=calls.filter(c=>c.kind==='inplace');
-  assert.ok(inplace.reduce((n,c)=>n+c.count,0)>=2000);
-  assert.match(nodes.get('render-label').textContent,/2000/);
+  assert.ok(inplace.reduce((n,c)=>n+c.count,0)>=1000);
+  assert.match(nodes.get('render-label').textContent,/1000/);
   nodes.get('view').listeners.wheel({preventDefault(){},deltaY:-1,clientX:250,clientY:200});
   const beforeZoom=calls.filter(c=>c.kind==='grid').length;
   await new Promise(resolve=>setTimeout(resolve,170));
@@ -213,7 +213,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   assert.match(nodes.get('render-label').textContent,/Complete/,'One complete frame is displayed after readback');
   for(let i=0;i<90;i++) await tick(clock+=16);
   assert.equal(nodes.get('render-status').classList.contains('is-preview'),false,'Preview flag clears once all full-res tiles complete');
-  assert.match(nodes.get('render-label').textContent,/Complete.*N=2000/);
+  assert.match(nodes.get('render-label').textContent,/Complete.*N=1000/);
   assert.ok(calls.some(c=>c.kind==='inplace'&&c.metric==='first-flip'));
 
   // Change N and Δt and switch to sensitivity metric.
@@ -230,7 +230,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   assert.match(nodes.get('bookmark-status').textContent,/Candidate island/);
   await nodes.get('copy-share-link').listeners.click();
   assert.equal(copied.length,1);
-  assert.match(copied[0],/#.*metric=sensitivity.*n=2000.*dt=960/);
+  assert.match(copied[0],/#.*metric=sensitivity.*n=1000.*dt=960/);
   nodes.get('field-reset-view').listeners.click();await tick(clock+=16);
   assert.equal(nodes.get('field-span1').value,'360');
 
@@ -240,7 +240,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   await shared.tick(200);
   assert.equal(shared.nodes.get('app').classList.contains('field-mode'),true);
   assert.equal(shared.nodes.get('map-metric').value,'sensitivity');
-  assert.equal(shared.nodes.get('map-steps').value,'2000');
+  assert.equal(shared.nodes.get('map-steps').value,'1000');
   assert.equal(shared.nodes.get('map-dt').value,'960');
 });
 
@@ -256,7 +256,7 @@ test('direct modes stay explicit and static computation completes while paused',
   assert.match(nodes.get('render-label').textContent,/Complete/);assert.equal(nodes.get('pause-label').textContent,'Play');
   assert.equal(nodes.get('fixed-map-toggle').attributes['aria-pressed'],'true');
   const batches=calls.filter(c=>c.kind==='inplace');assert.ok(batches.length>0);
-  assert.ok(batches.every(c=>Math.abs(c.dt-1/240)<1e-9));
+  assert.ok(batches.every(c=>Math.abs(c.dt-1/120)<1e-9));
   const completed=calls.length;await tick(2000);assert.equal(calls.length,completed,'Completed static pixels never advance again');
   nodes.get('field-toggle').listeners.click();await tick(2016);
   assert.equal(nodes.get('field-run').value,'animate');
@@ -346,8 +346,8 @@ test('Fixed Map integrates the whole screen before a pan is released',async()=>{
   surface.listeners.pointermove({...event,type:'pointermove',clientX:400});
   const before=calls.filter(call=>call.kind==='inplace').length;
   await tick(700);
-  assert.deepEqual(calls.filter(call=>call.kind==='inplace').slice(before).map(call=>call.count),[2000],
-    'A held pan submits one 2000-step full-screen batch');
+  assert.deepEqual(calls.filter(call=>call.kind==='inplace').slice(before).map(call=>call.count),[1000],
+    'A held pan submits one 1000-step full-screen batch');
   assert.match(nodes.get('render-label').textContent,/Whole-screen/);
   surface.listeners.pointerup({...event,type:'pointerup',clientX:400});
   await tick(716);await tick(732);
@@ -360,7 +360,7 @@ test('Fixed Map defaults to one full-screen integration batch and reports render
   const start=calls.length;
   nodes.get('fixed-map-toggle').listeners.click();await tick(116);
   const work=calls.slice(start);
-  assert.deepEqual(work.filter(call=>call.kind==='inplace').map(call=>call.count),[2000]);
+  assert.deepEqual(work.filter(call=>call.kind==='inplace').map(call=>call.count),[1000]);
   assert.ok(work.some(call=>call.kind==='grid'&&call.state.length===1000*800*4));
   assert.match(nodes.get('render-label').textContent,/Complete.*render \d+ ms/);
 });

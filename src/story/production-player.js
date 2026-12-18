@@ -5,7 +5,7 @@ import { StoryGridView } from '../views/story-grid.js';
 import { SingleView } from '../views/single.js';
 import { FieldView } from '../views/field.js';
 import { renderFullFrame } from '../maps/full-frame.js';
-import { DEFAULT_MAP_DT_DENOM } from '../maps/metrics.js';
+import { DEFAULT_MAP_DT_DENOM, DEFAULT_MAP_STEPS } from '../maps/metrics.js';
 import { compileProduction, productionFrame, productionPoints, productionCue, islandLocations } from './production-timeline.js';
 
 const fullDomain={center1:0,center2:0,span1:360,span2:360};
@@ -66,7 +66,7 @@ export class ProductionPlayer {
   async pumpMap() {
     const generation=this.mapGeneration;
     const colours=await renderFullFrame(this.mapGPU,{width:this.mapWidth,height:this.mapHeight,
-      domain:{...this.domain},p:this.p,steps:2000,dtDenom:DEFAULT_MAP_DT_DENOM,metric:'final-angle'});
+      domain:{...this.domain},p:this.p,steps:DEFAULT_MAP_STEPS,dtDenom:DEFAULT_MAP_DT_DENOM,metric:'final-angle'});
     if(!this.active||generation!==this.mapGeneration)return;
     this.field.setFrame(colours,this.mapWidth,this.mapHeight);this.mapPreparing=false;
   }
@@ -137,7 +137,7 @@ export class ProductionPlayer {
         if(local<8) {
           const count=delta?Math.min(32,Math.max(0,mapTarget-this.mapSteps)):0;
           if(count){await this.mapGPU.advanceInPlace(count,this.p,DT);this.mapSteps+=count;}
-          if(count||!this.colours)this.colours=await this.mapGPU.readColours(0,2000);
+          if(count||!this.colours)this.colours=await this.mapGPU.readColours(0,DEFAULT_MAP_STEPS);
         } else if(this.mapLive){this.capture(this.mapSnapshot);this.startMap(fullDomain);}
       }
       const neighbourTarget=productionCue(id,endLocal).neighbourTarget;
@@ -180,7 +180,7 @@ export class ProductionPlayer {
       const ctx=this.canvas.getContext('2d');ctx?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);
       this.overlay(this.mapSnapshot,1);return;
     }
-    this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · 2,000 steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
+    this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · ${DEFAULT_MAP_STEPS} steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
     if(id==='pixels') {
       if(local<8||this.mapLive)this.overlay(this.snapshot,this.reduced?0:1-ease(local/3));
       else this.overlay(this.mapSnapshot,this.mapPreparing?1:this.reduced?0:1-ease(cue.staticBlend));
@@ -220,7 +220,7 @@ export class ProductionPlayer {
       ctx.fillStyle=bg;ctx.fillRect(x,y,size,size+40);ctx.drawImage(item.canvas,x,y,size,size);
       ctx.fillStyle=text;const marker=this.pixelMarkers[i];ctx.fillText(`${i+1}: ${(marker.angles[0]/DEG).toFixed(4)}°`,x+2,y+size+11);
       ctx.fillText(`θ₂ ${(marker.angles[1]/DEG).toFixed(4)}°`,x+2,y+size+23);
-      ctx.fillText(`${this.previewSteps}/2000`,x+2,y+size+35);
+      ctx.fillText(`${this.previewSteps}/${DEFAULT_MAP_STEPS}`,x+2,y+size+35);
     }
     ctx.restore();
   }
