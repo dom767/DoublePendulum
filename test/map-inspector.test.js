@@ -7,22 +7,38 @@ function preview(options={}) {
   const ui=/** @type {any} */({panel:{addEventListener(){},classList:{add(){},remove(){}}},canvas:{getContext:()=>({})},angles:{},clock:{},onError:error=>{throw error;}});
   const inspector=new MapInspector(ui);
   inspector.view.draw=()=>{};
-  const gpu={resetStates(){},destroy(){},async advance(count,p,dt){calls.push({count,dt});return new Float32Array(4);}};
+  let steps=0;
+  const gpu={resetStates(){steps=0;},destroy(){},async advance(count,p,dt){steps+=count;calls.push({count,dt});return new Float32Array([steps,steps,0,0]);}};
   inspector.open({fork:()=>gpu},1,2,{l1:1,l2:1,m1:1,m2:1},options);
   return {inspector,calls,ui};
 }
 
-test('static preview uses the map timestep and stops at exactly its fixed count',async()=>{
-  const {inspector,calls,ui}=preview({dt:1/960,limit:1000});
+test('fixed preview keeps running and freezes an exact 2000-step ghost',async()=>{
+  const {inspector,calls,ui}=preview({dt:1/240});
   for(let i=0;i<100;i++)await inspector.tick(.1,false,1);
-  assert.equal(calls.reduce((sum,c)=>sum+c.count,0),1000);
-  assert.ok(calls.every(c=>c.dt===1/960));
-  assert.match(ui.clock.textContent,/1.042 s.*1000 steps.*complete/);
+  assert.ok(inspector.steps>2000);
+  assert.ok(calls.every(c=>c.dt===1/240));
+  assert.deepEqual(Array.from(inspector.ghost),[2000,2000,0,0]);
+  const frozen=inspector.ghost.slice();
+  await inspector.tick(1,false,1);
+  assert.deepEqual(inspector.ghost,frozen);
+  assert.match(ui.clock.textContent,/Ghost frozen at 2000 steps/);
   inspector.restart();
+  assert.equal(inspector.ghost,null);
   await inspector.tick(1,true,1);
   assert.equal(inspector.steps,0);
   await inspector.tick(.01,false,1);
-  assert.ok(inspector.steps>0&&inspector.steps<1000);
+  assert.ok(inspector.steps>0&&inspector.steps<2000);
+});
+
+test('catch-up batches stop exactly at the ghost boundary before continuing',async()=>{
+  const {inspector}=preview();
+  for(let i=0;i<4;i++)await inspector.tick(0,true,1,2500);
+  assert.equal(inspector.steps,2000);
+  assert.equal(inspector.ghost[0],2000);
+  await inspector.tick(0,true,1,2500);
+  assert.equal(inspector.steps,2500);
+  assert.equal(inspector.ghost[0],2000);
 });
 
 test('live preview catches up while paused and follows completed map steps without overshooting',async()=>{

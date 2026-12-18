@@ -579,7 +579,7 @@ function choosePoint(x,y) {
     element('settings').classList.add('hidden');element('nav-scrim').classList.add('hidden');
     element('settings-toggle').setAttribute('aria-pressed','false');document.body.classList.toggle('panel-open',false);
   }
-  pointInspector.open(backend,theta1,theta2,p,fieldRun==='map'?{dt:1/mapDtDenom,limit:mapSteps}:{});
+  pointInspector.open(backend,theta1,theta2,p,fieldRun==='map'?{dt:1/mapDtDenom,ghostStep:mapSteps}:{});
   if(fieldRun==='map')setPaused(reducedMotion);
 }
 let queuedDomain=null,poseVersion=0,poseReset=false;
