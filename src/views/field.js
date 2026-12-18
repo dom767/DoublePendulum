@@ -51,6 +51,34 @@ export class FieldView {
     this.width=width;this.height=height;
     this.hasFullFrame=this.completedBands.reduce((sum,b)=>sum+(b.rowEnd-b.rowStart),0)>=height;
   }
+  /** Overlay completed angle-space tiles at their current viewport positions.
+   * @param {import('../maps/pan-tiles.js').PanTile[]} tiles @param {import('../physics/ensemble.js').AngleDomain} domain */
+  drawPanTiles(tiles,domain) {
+    const ctx=this.ctx;if(!ctx)return;
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    for(const tile of tiles) {
+      if(!tile.image) {
+        tile.image=document.createElement('canvas');tile.image.width=tile.size;tile.image.height=tile.size;
+        const context=tile.image.getContext('2d');if(!context)continue;
+        const image=new ImageData(tile.size,tile.size);image.data.set(tile.colours);context.putImageData(image,0,0);
+      }
+      const d=tile.domain;
+      const x=(d.center1-d.span1/2-domain.center1+domain.span1/2)/domain.span1*w;
+      const y=(domain.center2+domain.span2/2-d.center2-d.span2/2)/domain.span2*h;
+      ctx.drawImage(tile.image,x,y,d.span1/domain.span1*w,d.span2/domain.span2*h);
+    }
+    ctx.restore();
+  }
+  /** Retain the current panned image while the release-time full-resolution job starts. */
+  capturePanPreview() {
+    if(!this.previewCanvas){this.previewCanvas=document.createElement('canvas');this.previewCtx=this.previewCanvas.getContext('2d');}
+    if(!this.previewCtx)return;
+    this.previewCanvas.width=Math.max(2,Math.ceil(this.canvas.clientWidth/2));
+    this.previewCanvas.height=Math.max(2,Math.ceil(this.canvas.clientHeight/2));
+    this.previewCtx.drawImage(this.canvas,0,0,this.previewCanvas.width,this.previewCanvas.height);
+    this.hasPreview=true;
+  }
   /** Map client coordinates to field pixel / normalised domain coords.
    * @param {number} clientX @param {number} clientY */
   hit(clientX,clientY) {

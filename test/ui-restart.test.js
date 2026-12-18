@@ -335,3 +335,21 @@ test('number shortcuts select palettes, protect inputs and restore palette 4 def
   app.nodes.get('defaults').listeners.click();
   assert.equal(selector.value,'3');
 });
+
+
+test('Fixed Map integrates newly visible tiles before a pan is released',async()=>{
+  const {nodes,calls,tick}=await boot(true,true);
+  await tick(100);nodes.get('fixed-map-toggle').listeners.click();
+  for(let i=0;i<30;i++)await tick(116+i*16);
+  const surface=nodes.get('view');
+  const event={type:'pointerdown',pointerId:1,button:0,clientX:200,clientY:200,preventDefault(){},stopPropagation(){}};
+  surface.listeners.pointerdown(event);
+  surface.listeners.pointermove({...event,type:'pointermove',clientX:400});
+  const before=calls.filter(call=>call.kind==='inplace').length;
+  await tick(700);
+  assert.ok(calls.filter(call=>call.kind==='inplace').length>before,'GPU work begins while the pointer remains held');
+  assert.match(nodes.get('render-label').textContent,/Pan preview/);
+  surface.listeners.pointerup({...event,type:'pointerup',clientX:400});
+  await tick(716);await tick(732);
+  assert.doesNotMatch(nodes.get('render-label').textContent,/Pan preview/,'Release resumes full-resolution refinement');
+});

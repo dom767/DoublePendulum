@@ -1,3 +1,4 @@
+import { PanTiles } from './maps/pan-tiles.js';
 import { ProductionPlayer } from './story/production-player.js';
 import { productionPoints, compileProduction, importProduction } from './story/production-timeline.js';
 import { MapPreviews } from './ui/map-previews.js';
@@ -58,7 +59,22 @@ let singleInitial=[110*DEG,100*DEG];
 const mapRunner=new MapRunner();
 const bookmarkStore=new BookmarkStore();
 let mapGeneration=0;
-let panMoved=false;
+let panMoved=false,panDisplay=null,panFallback=false,panBackend;
+const panTiles=new PanTiles(async(tile,config)=>{
+  if(!panBackend)panBackend=backend.fork();
+  panBackend.resetMetricStates(sampleField(tile.size,tile.size,tile.domain),config.metric);
+  for(let done=0;done<config.steps;done+=256) {
+    await panBackend.advanceMetricInPlace(Math.min(256,config.steps-done),config.p,config.metric,1/config.dtDenom,done);
+  }
+  return panBackend.readColours(MAP_METRICS[config.metric].mode,config.steps);
+});
+function paintPan() {
+  if(!panDisplay)return;
+  fieldView.draw(fieldRun==='map'?null:fieldColours,ensemble.width,ensemble.height,panDisplay.domain,'',
+    {isPreview:true,transform:panDisplay.transform});
+  if(fieldRun==='map')fieldView.drawPanTiles(panTiles.tiles,panDisplay.domain);
+}
+
 /** @type {{theta1:number,theta2:number,u:number,v:number}|null} */ let fieldProbe=null;
 
 function productionTimeline(){return compileProduction(productionDraft);}
@@ -170,7 +186,7 @@ setPaused(paused);
 function setFieldEnabled(on) {
   const mapOn=on&&input('field-run').value==='map';
   for(const id of ['field-run','field-domain-preset','field-center1','field-center2','field-span1','field-span2']) input(id).disabled=!on;
-  for(const id of ['map-metric','map-steps','map-dt','map-preview']) input(id).disabled=!mapOn;
+  for(const id of ['map-metric','map-steps','map-dt','map-preview','map-pan-density']) input(id).disabled=!mapOn;
   element('map-controls').classList.toggle('hidden',!mapOn);
 }
 function setGridEnabled(on) {
@@ -230,7 +246,7 @@ element('defaults').addEventListener('click',()=>{
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);
-  input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);input('map-preview').checked=true;
+  input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);input('map-preview').checked=true;input('map-pan-density').value='2';
   element('share-status').textContent=''; element('bookmark-status').textContent='';
   try { if(globalThis.location?.hash) globalThis.history?.replaceState?.(null,'',globalThis.location.pathname+globalThis.location.search); } catch {}
   updateDurationReadout();
@@ -392,6 +408,7 @@ function resampleField(domain) {
   fieldColours=null; time=0; steps=0; accumulator=0;
   if(fieldRun==='map') {
     startMapJob();
+    if(panFallback){fieldView.hasPreview=true;panFallback=false;}
   } else {
     backend.resetStates(ensemble.initial,true);
     states=ensemble.initial.slice();
@@ -517,10 +534,19 @@ let queuedDomain=null,poseVersion=0,poseReset=false;
 const mapGestures=setupMapGestures(canvas,{
   enabled:()=>mode==='field'&&!resetPending,domain:()=>ensemble.domain,
   preview:(domain,transform)=>{
-    panMoved=true;mapRunner.cancel();mapGeneration++;
-    fieldView.draw(fieldRun==='map'?null:fieldColours,ensemble.width,ensemble.height,domain,'Release to resample',
-      {isPreview:true,previewBadge:'PREVIEW',transform});
-  },commit:domain=>{panMoved=false;queuedDomain=domain;},tap:choosePoint
+    if(!panMoved){mapRunner.cancel();mapGeneration++;}
+    panMoved=true;panDisplay={domain,transform};
+    if(fieldRun==='map') {
+      const size=canvasSize(),density=number('map-pan-density')===1?1:2;
+      panTiles.request(domain,size.width,size.height,density,
+        {p:{...p},metric:mapMetric,steps:mapSteps,dtDenom:mapDtDenom,palette:getPalette()},
+        fieldView.hasFullFrame&&domain.span1===ensemble.domain.span1&&domain.span2===ensemble.domain.span2?ensemble.domain:null);
+    }
+    paintPan();
+  },commit:domain=>{
+    if(fieldRun==='map'){fieldView.capturePanPreview();panFallback=true;}
+    panTiles.cancel();panDisplay=null;panMoved=false;queuedDomain=domain;
+  },tap:choosePoint
 });
 const singleDrag=setupSingleDrag(canvas,{
   enabled:()=>mode==='single'&&!grow&&!resetPending&&!failed,pose:()=>({states,p}),
@@ -532,7 +558,7 @@ const singleDrag=setupSingleDrag(canvas,{
     view.draw(states,p,input('trails').checked,input('compare').checked,false);
   }
 });
-function cancelInteractions(){mapGestures.cancel();singleDrag.cancel();panMoved=false;queuedDomain=null;}
+function cancelInteractions(){mapGestures.cancel();singleDrag.cancel();panTiles.cancel(true);panDisplay=null;panFallback=false;panMoved=false;queuedDomain=null;}
 globalThis.addEventListener?.('resize',()=>{cancelInteractions();if(mode==='field')queuedDomain={...ensemble.domain};});
 /** @param {number} index */
 function changePalette(index) {
@@ -647,6 +673,16 @@ async function frame(now) {
       }
       if(mode==='field') {
         if(fieldRun==='map') {
+          if(panMoved) {
+            if(!document.hidden)await panTiles.pump();
+            if(panMoved) {
+              paintPan();renderStatus.classList.add('is-preview');
+              renderFill.style.width=`${Math.round(panTiles.progress*100)}%`;
+              renderLabel.textContent=`Pan preview ${Math.round(panTiles.progress*100)}%`;
+              status.textContent='WebGPU · rendering newly visible map tiles';
+            }
+            return;
+          }
           if(!mapRunner.complete&&!document.hidden&&!panMoved) {
             const gen=mapGeneration;
             const dt=1/mapRunner.dtDenom;
