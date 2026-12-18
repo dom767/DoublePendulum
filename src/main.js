@@ -567,7 +567,6 @@ const pointInspector=new MapInspector({panel:element('map-inspector'),
   canvas:/** @type {HTMLCanvasElement} */(element('map-point-view')),
   angles:element('map-point-angles'),clock:element('map-point-time'),stepCount:element('map-point-steps'),onError:fail});
 element('map-point-close').addEventListener('click',()=>{pointInspector.close();canvas.focus();});
-element('map-point-restart').addEventListener('click',()=>pointInspector.restart());
 function choosePoint(x,y) {
   const hit=fieldView.hit(x,y);if(!hit||!backend)return;
   const [theta1,theta2]=pixelInitial(ensemble.width,ensemble.height,hit.row,hit.col,ensemble.domain);
