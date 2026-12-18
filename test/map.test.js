@@ -335,3 +335,19 @@ test('share links preserve map views beyond the canonical angle square',()=>{
   const again=decodeShareHash(encodeShareHash(decoded.state));
   assert.ok(again&&again.ok);assert.deepEqual(again.state.domain,decoded.state.domain);
 });
+
+
+test('single-batch maps skip preview and integrate the full screen exactly once',async()=>{
+  const runner=new MapRunner();
+  const generation=runner.begin({width:1000,height:800,target:2000,preview:true,singleBatch:true});
+  assert.equal(runner.phase,'full');assert.equal(runner.previewTile,null);assert.equal(runner.tiles.length,1);
+  const calls=[];
+  await runner.pumpTile({
+    loadTile(tile){assert.equal(tile.count,800000);calls.push('load');},
+    async advance(count,offset){assert.equal(count,2000);assert.equal(offset,0);calls.push('advance');},
+    async readColours(){calls.push('read');return new Uint8ClampedArray(0);},
+    commitTile(){calls.push('commit');}
+  },generation);
+  assert.equal(runner.complete,true);
+  assert.deepEqual(calls,['load','advance','read','commit']);
+});

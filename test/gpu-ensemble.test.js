@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GPUBackend } from '../src/compute/gpu-backend.js';
+import { GPUBackend, dispatchGrid } from '../src/compute/gpu-backend.js';
 import { createEnsemble, presets } from '../src/physics/ensemble.js';
 import { DT } from '../src/physics/pendulum.js';
 
@@ -38,4 +38,15 @@ test('GPU ensemble dispatch, parameter step count, readback size and resize life
   } finally {
     globalThis.GPUBufferUsage=originals.GPUBufferUsage;globalThis.GPUMapMode=originals.GPUMapMode;
   }
+});
+
+
+test('full-screen dispatches fit the device workgroup limit without losing linear state indices',()=>{
+  assert.deepEqual(dispatchGrid(1920*1080),{x:32400,y:1});
+  const count=3840*2160,grid=dispatchGrid(count);
+  assert.deepEqual(grid,{x:65535,y:2});
+  assert.ok(grid.x*grid.y*64>=count);
+  assert.ok(grid.x<=65535);
+  // The shader flattens the second dispatch row immediately after the first.
+  assert.equal(grid.x*64,4194240);
 });

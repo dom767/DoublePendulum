@@ -1,4 +1,4 @@
-import { GPUBackend } from '../src/compute/gpu-backend.js';
+import { GPUBackend, dispatchGrid } from '../src/compute/gpu-backend.js';
 import { step } from '../src/physics/integrator.js';
 import { DT, defaults, energy, openingLength, INTRO_DURATION, GROW_DURATION } from '../src/physics/pendulum.js';
 import { createEnsemble, cellInitial, presets } from '../src/physics/ensemble.js';
@@ -57,6 +57,13 @@ try {
   const colours=await gpu.readColours(0,MAP_STEPS);
   assert(colours.length===64*48*4,'Rectangular colour readback');
   assert(colours[3]===255&&colours.every((_,i)=>i%4!==3||colours[i]===255),'Opaque GPU colours');
+  // Force multiple dispatch rows on a small field to validate large-screen indexing on hardware.
+  const referenceColours=colours.slice(),normalDispatch=gpu.dispatch.bind(gpu);
+  gpu.dispatch=pass=>{const grid=dispatchGrid(gpu.count,4);pass.dispatchWorkgroups(grid.x,grid.y);};
+  gpu.resetStates(rect.initial);await gpu.advanceInPlace(MAP_STEPS,defaults);
+  const multiRowColours=await gpu.readColours(0,MAP_STEPS);
+  assert(multiRowColours.every((value,i)=>value===referenceColours[i]),'Multi-row dispatch matches the linear full-screen map');
+  gpu.dispatch=normalDispatch;
   // Milestone 4: verify tile-order independence, first-flip, sensitivity, and smaller Δt refinement on GPU.
   const tileTop=sampleTile(64,48,0,24,presets.full), tileBot=sampleTile(64,48,24,48,presets.full);
   gpu.resetMetricStates(tileBot,'final-angle');await gpu.advanceMetricInPlace(MAP_STEPS,defaults,'final-angle',DT,0);

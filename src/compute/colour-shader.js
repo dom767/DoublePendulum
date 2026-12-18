@@ -42,17 +42,18 @@ fn sensitivityColour(s: vec4f, t: vec4f) -> vec3f {
   if (norm < 0.70) { return mix(c1, c2, (norm - 0.35) / 0.35); }
   return mix(c2, c3, (norm - 0.70) / 0.30);
 }
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= arrayLength(&states)) { return; }
-  if (excluded[id.x] != 0u) {
-    colours[id.x]=pack(vec3f(20.0,24.0,36.0)/255.0); return;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) groups: vec3u) {
+ let index=id.x+id.y*groups.x*64u;
+  if (index >= arrayLength(&states)) { return; }
+  if (excluded[index] != 0u) {
+    colours[index]=pack(vec3f(20.0,24.0,36.0)/255.0); return;
   }
-  let s=states[id.x];
+  let s=states[index];
   var rgb: vec3f;
   if (cp.x == 1u) {
-    rgb=flipColour(flipSteps[id.x], cp.y);
+    rgb=flipColour(flipSteps[index], cp.y);
   } else if (cp.x == 2u) {
-    rgb=sensitivityColour(s, twinStates[id.x]);
+    rgb=sensitivityColour(s, twinStates[index]);
   } else {
     if (cp.z != 0u) {
       rgb=angleGradient(s.x,s.y);
@@ -65,5 +66,5 @@ fn sensitivityColour(s: vec4f, t: vec4f) -> vec3f {
     );
     }
   }
-  colours[id.x]=pack(rgb);
+  colours[index]=pack(rgb);
 }`;

@@ -6,6 +6,13 @@ import { colourShader } from './colour-shader.js';
 import { DT } from '../physics/pendulum.js';
 import { SENSITIVITY_EPSILON } from '../maps/metrics.js';
 
+/** Dispatch dimensions for a linear state array, including full-screen 4K maps.
+ * @param {number} count @param {number} [limit] */
+export function dispatchGrid(count,limit=65535) {
+  const groups=Math.ceil(count/64),x=Math.min(groups,limit);
+  return {x,y:Math.ceil(groups/x)};
+}
+
 export class GPUBackend {
   /** @param {GPUDevice} device @param {GPUComputePipeline} pipeline @param {GPUComputePipeline} colourPipeline @param {GPUComputePipeline|null} [flipPipeline] */
   constructor(device, pipeline, colourPipeline, flipPipeline = null) {
@@ -134,10 +141,15 @@ export class GPUBackend {
   writeParams(p, count, dt = DT, stepOffset = 0) {
     this.device.queue.writeBuffer(this.params,0,new Float32Array([p.l1,p.l2,p.m1,p.m2,dt,count,stepOffset,0]));
   }
+  /** @param {GPUComputePassEncoder} pass */
+  dispatch(pass) {
+    const grid=dispatchGrid(this.count,this.device.limits.maxComputeWorkgroupsPerDimension||65535);
+    pass.dispatchWorkgroups(grid.x,grid.y);
+  }
   /** @param {boolean} copy */
   submitSteps(copy) {
     const encoder=this.device.createCommandEncoder();
-    const pass=encoder.beginComputePass(); pass.setPipeline(this.pipeline); pass.setBindGroup(0,this.bind); pass.dispatchWorkgroups(Math.ceil(this.count/64)); pass.end();
+    const pass=encoder.beginComputePass(); pass.setPipeline(this.pipeline); pass.setBindGroup(0,this.bind); this.dispatch(pass); pass.end();
     if(copy) encoder.copyBufferToBuffer(this.state,0,this.read,0,this.count*16);
     this.device.queue.submit([encoder.finish()]);
   }
@@ -164,7 +176,7 @@ export class GPUBackend {
     const encoder=this.device.createCommandEncoder();
     const pass=encoder.beginComputePass();
     pass.setPipeline(this.colourPipeline); pass.setBindGroup(0,this.colourBind);
-    pass.dispatchWorkgroups(Math.ceil(this.count/64)); pass.end();
+    this.dispatch(pass); pass.end();
     encoder.copyBufferToBuffer(this.colour,0,this.colourRead,0,this.count*4);
     this.device.queue.submit([encoder.finish()]);
     await this.colourRead.mapAsync(GPUMapMode.READ);
@@ -203,7 +215,7 @@ export class GPUBackend {
       const encoder=this.device.createCommandEncoder();
       const pass=encoder.beginComputePass();
       pass.setPipeline(this.flipPipeline); pass.setBindGroup(0,this.flipBind);
-      pass.dispatchWorkgroups(Math.ceil(this.count/64)); pass.end();
+      this.dispatch(pass); pass.end();
       this.device.queue.submit([encoder.finish()]);
       return;
     }
@@ -211,12 +223,11 @@ export class GPUBackend {
       this.ensureMetricBuffers('sensitivity');
       if(!this.twinBind) throw new Error('Sensitivity twin buffer is unavailable.');
       this.writeParams(p,count,dt,0);
-      const groups=Math.ceil(this.count/64);
       const encoder=this.device.createCommandEncoder();
       const pass=encoder.beginComputePass();
       pass.setPipeline(this.pipeline);
-      pass.setBindGroup(0,this.bind); pass.dispatchWorkgroups(groups);
-      pass.setBindGroup(0,this.twinBind); pass.dispatchWorkgroups(groups);
+      pass.setBindGroup(0,this.bind); this.dispatch(pass);
+      pass.setBindGroup(0,this.twinBind); this.dispatch(pass);
       pass.end();
       this.device.queue.submit([encoder.finish()]);
       return;

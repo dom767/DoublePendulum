@@ -83,12 +83,14 @@ export class MapRunner {
     this.completedPixels = 0;
     this.totalPixels = 0;
     this.previewReady = false;
+    this.singleBatch = false;
   }
 
   /** Start or restart a map run. Accepts either a numeric step target (simple mode) or a tiled map spec.
-   * @param {number|{width:number,height:number,target?:number,dtDenom?:number,metric?:import('./metrics.js').MapMetricId,preview?:boolean,tileOrder?:TileOrder,maxTilePixels?:number}} [spec] */
+   * @param {number|{width:number,height:number,target?:number,dtDenom?:number,metric?:import('./metrics.js').MapMetricId,preview?:boolean,singleBatch?:boolean,tileOrder?:TileOrder,maxTilePixels?:number}} [spec] */
   begin(spec = MAP_STEPS) {
     this.generation++;
+    this.singleBatch = typeof spec !== 'number' && spec.singleBatch === true;
     this.done = 0;
     this.complete = false;
     this.previewReady = false;
@@ -110,11 +112,11 @@ export class MapRunner {
     this.target = spec.target ?? MAP_STEPS;
     this.dtDenom = spec.dtDenom ?? DEFAULT_MAP_DT_DENOM;
     this.metric = spec.metric ?? 'final-angle';
-    const coarse = spec.preview !== false ? previewSize(spec.width, spec.height) : null;
+    const coarse = !this.singleBatch && spec.preview !== false ? previewSize(spec.width, spec.height) : null;
     this.previewTile = coarse
       ? { rowStart: 0, rowEnd: coarse.height, width: coarse.width, height: coarse.height, offset: 0, count: coarse.width * coarse.height, done: 0, isPreview: true }
       : null;
-    this.tiles = planTiles(spec.width, spec.height, { maxTilePixels: spec.maxTilePixels, order: spec.tileOrder });
+    this.tiles = planTiles(spec.width, spec.height, { maxTilePixels: this.singleBatch ? this.totalPixels : spec.maxTilePixels, order: spec.tileOrder });
     this.phase = this.previewTile ? 'preview' : 'full';
     return this.generation;
   }
@@ -201,7 +203,7 @@ export class MapRunner {
       }
       const limit = Math.max(1, Math.min(64, Math.floor(maxBatches) || 1));
       for (let i = 0; i < limit && tile.done < this.target; i++) {
-        const batch = tileBatchSize(tile.count, this.target - tile.done);
+        const batch = this.singleBatch ? this.target - tile.done : tileBatchSize(tile.count, this.target - tile.done);
         await handlers.advance(batch, tile.done, tile);
         if (generation !== this.generation) return false;
         tile.done += batch;

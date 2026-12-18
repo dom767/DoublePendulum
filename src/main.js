@@ -46,7 +46,7 @@ drawLegend(/** @type {HTMLCanvasElement} */(element('colour-legend')));
 let ensemble=createEnsemble(10,{center1:0,center2:0,span1:360,span2:360});
 let mode='single', requestedMode='single', selected=0, fieldRun='animate';
 /** @type {import('./maps/metrics.js').MapMetricId} */ let mapMetric='final-angle';
-let mapSteps=DEFAULT_MAP_STEPS, mapDtDenom=DEFAULT_MAP_DT_DENOM, mapPreview=true;
+let mapSteps=DEFAULT_MAP_STEPS, mapDtDenom=DEFAULT_MAP_DT_DENOM, mapPreview=true, mapSingleBatch=true;
 let pendingConfig;
 let p={l1:1,l2:1,m1:1,m2:1}, grow=false, time=0, steps=0, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let states=new Float32Array([110*Math.PI/180,100*Math.PI/180,0,0,110*Math.PI/180+.0001,100*Math.PI/180,0,0]);
@@ -58,7 +58,7 @@ let productionDraft=productionPoints.map(point=>({...point}));
 let singleInitial=[110*DEG,100*DEG];
 const mapRunner=new MapRunner();
 const bookmarkStore=new BookmarkStore();
-let mapGeneration=0;
+let mapGeneration=0,mapRenderStarted=0,mapRenderMs=null;
 let panMoved=false,panDisplay=null,panFallback=false,panBackend;
 const panTiles=new PanTiles(async(tile,config)=>{
   if(!panBackend)panBackend=backend.fork();
@@ -186,7 +186,8 @@ setPaused(paused);
 function setFieldEnabled(on) {
   const mapOn=on&&input('field-run').value==='map';
   for(const id of ['field-run','field-domain-preset','field-center1','field-center2','field-span1','field-span2']) input(id).disabled=!on;
-  for(const id of ['map-metric','map-steps','map-dt','map-preview','map-pan-density']) input(id).disabled=!mapOn;
+  for(const id of ['map-metric','map-steps','map-dt','map-preview','map-pan-density','map-render']) input(id).disabled=!mapOn;
+  input('map-preview').disabled=!mapOn||input('map-render').value!=='progressive';
   element('map-controls').classList.toggle('hidden',!mapOn);
 }
 function setGridEnabled(on) {
@@ -204,7 +205,7 @@ function restart() {
   pendingConfig={p:{l1:number('length1'),l2:number('length2'),m1:number('mass1'),m2:number('mass2')},
     grow:input('opening').value==='grow',a:number('angle1')*DEG,b:number('angle2')*DEG,
     mode:requestedMode,fieldRun:run,metric:readMapMetric(),mapSteps:readMapSteps(),mapDtDenom:readMapDtDenom(),
-    mapPreview:input('map-preview').checked,
+    mapPreview:input('map-preview').checked,mapSingleBatch:input('map-render').value!=='progressive',
     ensemble:requestedMode==='field'?makeFieldEnsemble(size.width,size.height,readFieldDomain(),run):createEnsemble(number('grid-size'),readDomain())};
   cancelInteractions(); mapRunner.cancel(); mapGeneration++; pointInspector.close();
   resetPending=true; stepPending=false; accumulator=0; fieldProbe=null; updateProbeUI(); view.clear(); cellView.clear(); fieldView.clear();
@@ -246,7 +247,7 @@ element('defaults').addEventListener('click',()=>{
   form.reset();input('speed').value='1';input('trails').checked=true;input('compare').checked=false;
   input('colour-source').value='current';input('field-run').value=mode==='field'?fieldRun:'animate';
   input('map-metric').value='final-angle';input('map-steps').value=String(DEFAULT_MAP_STEPS);
-  input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);input('map-preview').checked=true;input('map-pan-density').value='2';
+  input('map-dt').value=String(DEFAULT_MAP_DT_DENOM);input('map-preview').checked=true;input('map-pan-density').value='2';input('map-render').value='batch';
   element('share-status').textContent=''; element('bookmark-status').textContent='';
   try { if(globalThis.location?.hash) globalThis.history?.replaceState?.(null,'',globalThis.location.pathname+globalThis.location.search); } catch {}
   updateDurationReadout();
@@ -264,6 +265,7 @@ input('field-run').addEventListener('change',()=>{
 input('map-metric').addEventListener('change',()=>{
   if(mode==='field'&&fieldRun==='map'){requestedMode='field';restart();}
 });
+input('map-render').addEventListener('change',()=>{if(mode==='field'&&fieldRun==='map'){requestedMode='field';restart();}});
 input('map-preview').addEventListener('change',()=>{
   mapPreview=input('map-preview').checked;
   if(mode==='field'&&fieldRun==='map'){requestedMode='field';restart();}
@@ -389,6 +391,7 @@ function drawInspection(sample) {
   cellView.draw(current,p,true,false,sample);
 }
 function startMapJob() {
+  mapRenderStarted=Date.now();mapRenderMs=null;
   fieldView.clear();
   fieldColours=null;
   mapGeneration=mapRunner.begin({
@@ -397,7 +400,8 @@ function startMapJob() {
     target:mapSteps,
     dtDenom:mapDtDenom,
     metric:mapMetric,
-    preview:mapPreview
+    preview:mapPreview,
+    singleBatch:mapSingleBatch
   });
 }
 function resampleField(domain) {
@@ -582,8 +586,9 @@ function updateMapProgress() {
   const dtLabel=formatDt(mapRunner.dtDenom);
   renderStatus.classList.toggle('is-preview',mapRunner.isPreview);
   if(mapRunner.complete) {
+    if(mapRenderMs===null)mapRenderMs=Date.now()-mapRenderStarted;
     renderFill.style.width='100%';
-    renderLabel.textContent=`Complete · N=${mapRunner.target} · Δt=${dtLabel} · T=${T.toFixed(3)} s`;
+    renderLabel.textContent=`Complete · render ${mapRenderMs} ms · N=${mapRunner.target}`;
   } else if(mapRunner.phase==='preview') {
     const pct=Math.round(mapRunner.previewProgress*100);
     renderFill.style.width=`${pct}%`;
@@ -652,7 +657,7 @@ async function frame(now) {
         if(!pendingConfig)restart();
         const config=pendingConfig;
         p=config.p;grow=config.grow;mode=config.mode;ensemble=config.ensemble;fieldRun=config.fieldRun;
-        mapMetric=config.metric;mapSteps=config.mapSteps;mapDtDenom=config.mapDtDenom;mapPreview=config.mapPreview;
+        mapMetric=config.metric;mapSteps=config.mapSteps;mapDtDenom=config.mapDtDenom;mapPreview=config.mapPreview;mapSingleBatch=config.mapSingleBatch;
         singleInitial=[config.a,config.b];
         if(mode==='grid'||(mode==='field'&&fieldRun==='animate')){backend.resetStates(ensemble.initial,mode==='field');states=ensemble.initial.slice();fieldColours=null;}
         else if(mode==='field'&&fieldRun==='map'){fieldColours=null;}

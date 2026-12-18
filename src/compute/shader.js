@@ -11,13 +11,14 @@ fn derivative(s: vec4f) -> vec4f {
  let b=sn*((m1+m2)*(l1*s.z*s.z+g*cos(s.x))+m2*l2*s.w*s.w*c)/(l2*den);
  return vec4f(s.z,s.w,a,b);
 }
-@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
- if (id.x >= arrayLength(&states)) { return; }
- if (excluded[id.x] != 0u) { return; }
- var s=states[id.x]; let h=p.values.x;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) groups: vec3u) {
+ let index=id.x+id.y*groups.x*64u;
+ if (index >= arrayLength(&states)) { return; }
+ if (excluded[index] != 0u) { return; }
+ var s=states[index]; let h=p.values.x;
  for(var i=0u; i<u32(p.values.y); i++) {
   let a=derivative(s); let b=derivative(s+h*0.5*a); let c=derivative(s+h*0.5*b); let d=derivative(s+h*c);
   s+=h/6.0*(a+2.0*b+2.0*c+d);
  }
- states[id.x]=s;
+ states[index]=s;
 }`;

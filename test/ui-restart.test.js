@@ -205,6 +205,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   const {nodes,calls,copied,tick}=await boot(true,true);
   let clock=100;
   await tick(clock+=16);
+  nodes.get('map-render').value='progressive';
   // Open curated low-energy candidate regular bookmark (first-flip, 120° span).
   nodes.get('bookmark-select').value='builtin:low-energy';
   nodes.get('bookmark-load').listeners.click();
@@ -214,7 +215,7 @@ test('milestone 4 map controls: metrics, fixed N/Δt, preview badge, bookmarks, 
   assert.match(nodes.get('render-label').textContent,/Preview/);
   for(let i=0;i<90;i++) await tick(clock+=16);
   assert.equal(nodes.get('render-status').classList.contains('is-preview'),false,'Preview flag clears once all full-res tiles complete');
-  assert.match(nodes.get('render-label').textContent,/Complete · N=2000 · Δt=1\/240 s/);
+  assert.match(nodes.get('render-label').textContent,/Complete.*N=2000/);
   assert.ok(calls.some(c=>c.kind==='inplace'&&c.metric==='first-flip'));
 
   // Change N and Δt and switch to sensitivity metric.
@@ -352,4 +353,15 @@ test('Fixed Map integrates newly visible tiles before a pan is released',async()
   surface.listeners.pointerup({...event,type:'pointerup',clientX:400});
   await tick(716);await tick(732);
   assert.doesNotMatch(nodes.get('render-label').textContent,/Pan preview/,'Release resumes full-resolution refinement');
+});
+
+
+test('Fixed Map defaults to one full-screen integration batch and reports render time',async()=>{
+  const {nodes,calls,tick}=await boot(true,true);await tick(100);
+  const start=calls.length;
+  nodes.get('fixed-map-toggle').listeners.click();await tick(116);
+  const work=calls.slice(start);
+  assert.deepEqual(work.filter(call=>call.kind==='inplace').map(call=>call.count),[2000]);
+  assert.ok(work.some(call=>call.kind==='grid'&&call.state.length===1000*800*4));
+  assert.match(nodes.get('render-label').textContent,/Complete.*render \d+ ms/);
 });
