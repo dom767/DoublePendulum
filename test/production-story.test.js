@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productionPoints, compileProduction, importProduction, islandLocations } from '../src/story/production-timeline.js';
+import { productionPoints, compileProduction, importProduction, islandLocations, productionCue } from '../src/story/production-timeline.js';
 import { ProductionPlayer } from '../src/story/production-player.js';
 import { createEnsemble, DEG, pixelInitial } from '../src/physics/ensemble.js';
 import { step } from '../src/physics/integrator.js';
@@ -67,7 +67,46 @@ test('all stages run, exact neighbours replay 2000 steps, and every map receives
     if(call.kind==='inplace')current+=call.count;
   }
   mapRuns.push(current);assert.equal(mapRuns.length,6);assert.ok(mapRuns.slice(1).every(n=>n===2000));
+  assert.equal(mapRuns[0],5/DT,'The live pixel field runs for all five simulation seconds');
+  const gridRuns=[];let gridRun=null;
+  for(const call of calls.filter(c=>c.gpu===forks[0])) {
+    if(call.kind==='reset'){if(gridRun)gridRuns.push(gridRun);gridRun={size:call.states.length/4,steps:0};}
+    else if(call.kind==='advance')gridRun.steps+=call.count;
+  }
+  gridRuns.push(gridRun);
+  const nineRuns=gridRuns.filter(run=>run.size===9);
+  assert.equal(nineRuns[0].steps,16/DT,'The original comparison continues for sixteen seconds');
+  assert.equal(nineRuns[1].steps,nineRuns[0].steps,'The closing replay reaches the identical simulation time');
   player.dispose();assert.ok(forks.every(g=>g.destroyed));
+});
+
+test('animation phases follow the approved holds, fades, five-second replays and fixed-scale pan',()=>{
+  assert.equal(productionCue('nine',3.9).running,false);assert.equal(productionCue('nine',4).running,true);
+  assert.ok(productionCue('sixteen',4).morph<1);assert.equal(productionCue('sixteen',6).morph,1);
+  assert.equal(productionCue('sixteen',8).running,false);
+  assert.equal(productionCue('colour',3).colour,1);assert.equal(productionCue('colour',5).running,false);
+  assert.equal(productionCue('sixty-four',4).running,true);
+  assert.equal(productionCue('pixels',2.9).live,false);assert.equal(productionCue('pixels',3).live,true);
+  assert.equal(productionCue('pixels',8).live,false);assert.equal(productionCue('pixels',8).staticBlend,0);
+  assert.equal(productionCue('pixels',9).staticBlend,.5);assert.equal(productionCue('pixels',10).staticBlend,1);
+  for(const id of ['island-three','island-four']) {
+    assert.equal(productionCue(id,2).neighbourTarget,0);assert.equal(productionCue(id,4.5).neighbourTarget,1000);assert.equal(productionCue(id,7).neighbourTarget,2000);
+  }
+  assert.equal(islandLocations[2].span1,islandLocations[3].span1);assert.equal(islandLocations[2].span2,islandLocations[3].span2);
+});
+
+test('all nine pendulums morph from the original pose, including newly revealed cells',()=>{
+  const {player}=fixture();const original=new Float32Array([.3,.7,1,2]);player.states=original.slice();
+  player.resetGrid(3,true);
+  for(let i=0;i<9;i++)assert.deepEqual(player.resetFrom.subarray(i*4,i*4+4),original);
+  assert.notDeepEqual(player.initial.subarray(0,4),original);player.dispose();
+});
+
+test('the returned heading changes on the same frame as its exact beat boundary',async()=>{
+  const {player}=fixture();let frame;
+  for(let i=0;i<80;i++)frame=await player.tick(.1,false);
+  assert.equal(player.elapsed,8);assert.equal(frame.point.id,'double');
+  assert.equal(frame.point.heading,'Add another arm. Motion gets complicated.');player.dispose();
 });
 
 test('zero-duration points remain ordered and paused playback freezes authored time',async()=>{

@@ -6,7 +6,7 @@ import { SingleView } from '../views/single.js';
 import { FieldView } from '../views/field.js';
 import { MapRunner } from '../maps/runner.js';
 import { DEFAULT_MAP_DT_DENOM } from '../maps/metrics.js';
-import { compileProduction, productionFrame, productionPoints, islandLocations } from './production-timeline.js';
+import { compileProduction, productionFrame, productionPoints, productionCue, islandLocations } from './production-timeline.js';
 
 const fullDomain={center1:0,center2:0,span1:360,span2:360};
 const blend=(a,b,u)=>a+(b-a)*ease(u);
@@ -22,7 +22,7 @@ export class ProductionPlayer {
     this.single=new SingleView(canvas);this.grid=new StoryGridView(canvas);this.field=new FieldView(canvas);
     this.runner=new MapRunner();this.domain={...fullDomain};this.previousDomain={...fullDomain};
     this.states=new Float32Array([110*DEG,100*DEG,0,0]);this.initial=this.states.slice();this.resetFrom=null;
-    this.size=1;this.previousSize=1;this.colours=null;this.nineInitial=null;this.nineEnd=null;
+    this.size=1;this.previousSize=1;this.colours=null;this.nineInitial=null;this.nineEnd=null;this.comparisonSteps=0;
     this.mapWidth=0;this.mapHeight=0;this.mapSteps=0;this.mapLive=false;this.mapPreparing=false;
     this.snapshot=document.createElement('canvas');this.mapSnapshot=document.createElement('canvas');
     this.previews=Array.from({length:4},()=>{const canvas=document.createElement('canvas');return {canvas,view:new SingleView(canvas,true)};});
@@ -47,7 +47,11 @@ export class ProductionPlayer {
     this.previousSize=this.size;const old=this.states,oldSize=this.size;
     const field=createEnsemble(size,nearby?{center1:110,center2:100,span1:.02,span2:.02}:fullDomain);
     this.initial=field.initial;this.states=this.initial.slice();
-    for(let row=0;row<Math.min(size,oldSize);row++)for(let col=0;col<Math.min(size,oldSize);col++)this.states.set(old.subarray((row*oldSize+col)*4,(row*oldSize+col)*4+4),(row*size+col)*4);
+    // Every new cell starts from a visible old pose, so all cells participate in the morph.
+    for(let row=0;row<size;row++)for(let col=0;col<size;col++) {
+      const source=(Math.min(row,oldSize-1)*oldSize+Math.min(col,oldSize-1))*4;
+      this.states.set(old.subarray(source,source+4),(row*size+col)*4);
+    }
     this.resetFrom=this.states.slice();this.states=this.initial.slice();this.size=size;this.gpu.resetStates(this.initial);this.steps=0;this.accumulator=0;
     if(nearby)this.nineInitial=this.initial.slice();
   }
@@ -84,7 +88,7 @@ export class ProductionPlayer {
     switch(frame.point.id) {
       case 'single':this.size=1;this.states=new Float32Array([110*DEG,100*DEG,0,0]);this.gpu.resetStates(this.states);this.single.clear();break;
       case 'double':break;
-      case 'nine':this.resetGrid(3,true);break;
+      case 'nine':this.comparisonSteps=0;this.resetGrid(3,true);break;
       case 'sixteen':this.nineEnd=this.states.slice();this.resetGrid(16);break;
       case 'sixty-four':this.resetGrid(64);break;
       case 'pixels':this.capture(this.snapshot);this.startMap(fullDomain,true);break;
@@ -111,54 +115,66 @@ export class ProductionPlayer {
       const delta=Math.min(Math.max(0,frame.point.end-this.elapsed),seeking?Math.min(.1,Math.max(0,this.seekTarget-this.elapsed)):paused?0:Math.min(.1,elapsed));
       if(this.mapPreparing)await this.pumpMap();
       if(!this.active)return null;
-      const id=frame.point.id,local=frame.local;
-      const running=id==='single'||id==='double'||id==='nine'&&local>=4-1e-9||id==='diverge'||id==='run'||id==='sixty-four'&&local>=4-1e-9||id==='chaos';
-      if(running) {
-        this.accumulator+=delta*speed*(id==='chaos'?3.2:1);
+      const id=frame.point.id,local=frame.local,cue=productionCue(id,local);
+      const endLocal=frame.point.duration?Math.min(productionPoints[frame.index].duration,local+delta/frame.point.duration*productionPoints[frame.index].duration):productionPoints[frame.index].duration;
+      if(cue.running) {
+        this.accumulator+=delta*speed;
         const count=Math.max(0,Math.min(256,Math.floor(this.accumulator/DT+1e-7)));
         if(count) {
           if(id==='single')this.states=await this.gpu.advance(count,{...this.p,l2:0});
-          else if(id==='double')this.states=await this.gpu.advanceVarying(count,i=>({...this.p,l2:openingLength((this.steps+i)*DT,this.p.l2,0,4)}));
+          else if(id==='double')this.states=await this.gpu.advanceVarying(count,i=>({...this.p,l2:openingLength(local+(endLocal-local)*i/count,this.p.l2,0,4)}));
           else this.states=await this.gpu.advance(count,this.p);
           this.steps+=count;this.accumulator-=count*DT;
+          if(id==='nine'||id==='diverge')this.comparisonSteps+=count;
         }
       }
+      const comparisonTarget=id==='chaos'?Math.round(Math.min(1,endLocal/5)*this.comparisonSteps):0;
+      if(id==='chaos') {
+        const count=Math.min(256,Math.max(0,comparisonTarget-this.steps));
+        if(count){this.states=await this.gpu.advance(count,this.p);this.steps+=count;}
+      }
+      const mapTarget=id==='pixels'&&local<8?Math.floor(Math.max(0,Math.min(8,endLocal)-3)*480*speed+1e-7):0;
       if(id==='pixels') {
         if(local<8) {
-          const count=delta?Math.min(32,Math.max(0,Math.floor(Math.max(0,local-3)*480*speed)-this.mapSteps)):0;
+          const count=delta?Math.min(32,Math.max(0,mapTarget-this.mapSteps)):0;
           if(count){await this.mapGPU.advanceInPlace(count,this.p,DT);this.mapSteps+=count;}
           if(count||!this.colours)this.colours=await this.mapGPU.readColours(0,2000);
         } else if(this.mapLive){this.capture(this.mapSnapshot);this.startMap(fullDomain);}
       }
+      const neighbourTarget=productionCue(id,endLocal).neighbourTarget;
       if(frame.index>=9&&frame.index<=12&&!this.mapPreparing) {
-        const target=Math.min(2000,Math.floor(Math.max(0,local-2)*480));
+        const target=neighbourTarget;
         const count=Math.min(64,Math.max(0,target-this.previewSteps));
         if(count){this.previewStates=await this.previewGPU.advance(count,this.p,1/DEFAULT_MAP_DT_DENOM);this.previewSteps+=count;}
       }
       if(!this.active)return null;
-      this.draw(frame);
-      const previewBehind=frame.index>=9&&frame.index<=12&&this.previewSteps<Math.min(2000,Math.floor(Math.max(0,local-2)*480));
-      const mapBehind=id==='pixels'&&local>=3&&local<8&&this.mapSteps<Math.floor((local-3)*480*speed);
-      if(!this.mapPreparing&&!previewBehind&&!mapBehind&&this.accumulator<DT) {
+      const previewBehind=frame.index>=9&&frame.index<=12&&this.previewSteps<neighbourTarget;
+      const mapBehind=id==='pixels'&&local<8&&this.mapSteps<mapTarget;
+      const comparisonBehind=id==='chaos'&&this.steps<comparisonTarget;
+      let displayed=frame;
+      if(!this.mapPreparing&&!previewBehind&&!mapBehind&&!comparisonBehind&&this.accumulator<DT) {
         this.elapsed=Math.min(frame.point.end,this.elapsed+delta);
+        if(frame.point.end-this.elapsed<1e-9)this.elapsed=frame.point.end;
+        displayed=productionFrame(this.timeline,this.elapsed,this.index);this.draw(displayed);
         // Zero-duration points still execute their actions, in order.
-        if(this.elapsed>=frame.point.end&&frame.index<this.timeline.entries.length-1){const next=this.timeline.entries[frame.index+1];this.enter({...productionFrame(this.timeline,next.start,frame.index+1),point:next});}
-      }
+        if(this.elapsed>=frame.point.end&&frame.index<this.timeline.entries.length-1){const next=this.timeline.entries[frame.index+1];displayed={...productionFrame(this.timeline,next.start,frame.index+1),point:next};this.enter(displayed);this.draw(displayed);}
+      } else this.draw(frame);
       if(seeking&&this.elapsed>=this.seekTarget&&!this.mapPreparing){this.seekTarget=null;this.ready=true;}
-      return {...frame,elapsed:this.elapsed,preparing:this.mapPreparing||this.seekTarget!==null};
+      return {...displayed,elapsed:this.elapsed,preparing:this.mapPreparing||this.seekTarget!==null};
     } finally {this.busy=false;if(!this.active)this.release();}
   }
   draw(frame) {
     const {local,index,point}=frame,id=point.id;
-    if(index<2) {this.single.draw(this.states,{...this.p,l2:index===0?0:openingVisualLength(this.steps*DT,this.p.l2,0,4)},true,false,true);return;}
+    const cue=productionCue(id,local);
+    if(index<2) {this.single.draw(this.states,{...this.p,l2:index===0?0:openingVisualLength(local,this.p.l2,0,4)},true,false,true);return;}
     if(index<=7||id==='chaos') {
-      const transition=id==='nine'||id==='sixteen'||id==='sixty-four';
-      const u=transition?(this.reduced?1:ease(local/4)):1;
+      const transition=cue.transition;
+      const u=transition?(this.reduced?1:ease(cue.morph)):1;
       const from=id==='nine'?1:id==='sixteen'?3:16;
-      const cells=transition?blend(from,this.size,local/4):this.size;
-      const colour=index<5||id==='chaos'?0:id==='colour'?ease(local/3):1;
+      const cells=transition?(this.reduced?this.size:blend(from,this.size,cue.morph)):this.size;
+      const colour=index<5||id==='chaos'?0:id==='colour'?ease(cue.colour):1;
       const scene={...storyFrame(0),size:this.size,cells,previousSize:this.previousSize,stage:id==='nine'?0:1,opening:u,newOpacity:transition?u:1,resetBlend:transition?u:1,colour,reset:transition};
-      const display=transition&&local<4?resetPoses(this.initial,this.resetFrom,u):this.states;
+      const display=transition&&cue.morph<1?resetPoses(this.initial,this.resetFrom,u):this.states;
       this.grid.draw(display,this.p,scene,this.elapsed,[]);return;
     }
     if(id==='explore'){
@@ -166,14 +182,19 @@ export class ProductionPlayer {
       this.overlay(this.mapSnapshot,1);return;
     }
     this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · 2,000 steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
-    if(id==='pixels') {this.overlay(this.snapshot,this.reduced?0:1-ease(local/3));return;}
+    if(id==='pixels') {
+      if(local<8||this.mapLive)this.overlay(this.snapshot,this.reduced?0:1-ease(local/3));
+      else this.overlay(this.mapSnapshot,this.mapPreparing?1:this.reduced?0:1-ease(cue.staticBlend));
+      return;
+    }
     if(local<2&&!this.reduced) {
       // Transform the last completed map into the next domain before revealing the recomputed pixels.
       const ctx=this.canvas.getContext('2d'),w=this.canvas.clientWidth,h=this.canvas.clientHeight,u=ease(local/2);
       if(ctx&&this.mapSnapshot.width) {
-        const sx=blend(1,this.previousDomain.span1/this.domain.span1,u),sy=blend(1,this.previousDomain.span2/this.domain.span2,u);
-        const x=blend(0,(.5+(this.previousDomain.center1-this.domain.center1)/this.domain.span1)*w-w*sx/2,u);
-        const y=blend(0,(.5-(this.previousDomain.center2-this.domain.center2)/this.domain.span2)*h-h*sy/2,u);
+        const span1=this.previousDomain.span1+(this.domain.span1-this.previousDomain.span1)*u,span2=this.previousDomain.span2+(this.domain.span2-this.previousDomain.span2)*u;
+        const sx=this.previousDomain.span1/span1,sy=this.previousDomain.span2/span2;
+        const x=w*(1-sx)/2+(this.previousDomain.center1-this.domain.center1)*u/span1*w;
+        const y=h*(1-sy)/2-(this.previousDomain.center2-this.domain.center2)*u/span2*h;
         ctx.save();ctx.globalAlpha=1-u;ctx.drawImage(this.mapSnapshot,x,y,w*sx,h*sy);ctx.restore();
       }
     }

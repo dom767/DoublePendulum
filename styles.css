@@ -62,7 +62,7 @@ dialog button { border-radius: var(--radius-pill); margin-top: .75rem; }
 #story-progress { font: .7rem var(--font-mono); color: var(--text-muted); }
 .story-mode .heading, .story-mode .caption, .story-mode #settings, .story-mode #nav-scrim { display: none !important; }
 .story-mode #settings-toggle, .story-mode #step { opacity: .4; }
-.production-ending #single-toggle, .production-ending #grid-toggle, .production-ending #field-toggle, .production-ending #fixed-map-toggle { outline: 2px solid var(--accent-amber); outline-offset: -2px; }
+.production-ending #single-toggle, .production-ending #grid-toggle, .production-ending #field-toggle { outline: 2px solid var(--accent-amber); outline-offset: -2px; }
 .story-mode #story-copy { padding: .65rem 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--bg) 92%, transparent); }
 .story-mode #story-progress { padding: .35rem .5rem; border-radius: var(--radius-sm); color: var(--text); background: var(--bg-raised); }
 .story-mode #view-status { width: max-content; max-width: 94vw; padding: .35rem .5rem; border-radius: var(--radius-sm); color: var(--text); background: var(--bg-raised); }

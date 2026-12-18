@@ -57,7 +57,7 @@
         <button id="restart" aria-label="Restart experiment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 9v12h12V9M10 21v-7h4v7"/></svg><span>Restart</span></button>
     <button id="step" aria-label="Pause and advance one integration step" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 12 8-12 8zM20 4v16"/></svg><span>Step</span></button>
 <button id="edit-story" type="button">Story timeline</button>
-<button id="play-story" type="button" disabled>Play grid story</button>
+<button id="play-story" type="button" disabled>Replay opening story</button>
     <div id="single-display"><label class="check"><input id="trails" type="checkbox" checked> Show trails</label>
     <label class="check"><input id="compare" type="checkbox"> Nearby trajectory (+0.0001 rad)</label></div>
     <label>Colour mapping<select id="colour-palette" aria-keyshortcuts="1 2 3 4 5 6 7"><option value="0">1 &middot; Original</option><option value="1">2 &middot; Baffled Cat amber</option><option value="2">3 &middot; Baffled Cat teal</option><option value="3" selected>4 &middot; Baffled Cat teal &amp; amber</option><option value="4">5 &middot; Viridis</option><option value="5">6 &middot; Inferno</option><option value="6">7 &middot; Blue-white-red</option></select></label>
@@ -111,7 +111,7 @@
   </aside>
   <section id="story-overlay" class="hidden" aria-label="Guided pendulum chapters">
     <div id="story-copy"><span id="story-chapter" class="eyebrow"></span><h2 id="story-title"></h2><p id="story-caption"></p></div>
-    <div class="story-footer"><span id="story-progress"></span><button id="story-edit">Story timeline</button><button id="replay-story">Replay</button><button id="leave-story">Explore grid</button></div>
+    <div class="story-footer"><span id="story-progress"></span><button id="story-edit">Story timeline</button><button id="replay-story">Replay</button><button id="leave-story">Explore map</button></div>
   </section>
   <nav id="app-nav" aria-label="Simulation controls">
 

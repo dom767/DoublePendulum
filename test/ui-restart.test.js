@@ -273,10 +273,11 @@ test('timeline UI updates cumulative totals, previews, pauses, replays and cance
   assert.equal(nodes.get('story-timeline').classList.contains('hidden'),false);
   const rows=nodes.get('timeline-points').children;
   assert.equal(rows.length,15);
+  assert.equal(rows[0].children[5].textContent,'Animation: Show the single pendulum swinging. Keep the camera still.');
   const duration=rows[0].children[2].children[1];duration.value='0';duration.listeners.input();
   assert.match(nodes.get('timeline-clock').textContent,/112.00 s/);
   duration.listeners.change();await tick(200);
-  assert.match(nodes.get('story-title').textContent,/Pendulums are predictable/);
+  assert.match(nodes.get('story-title').textContent,/Add another arm/,'A zero-duration opening moves directly to the next caption');
   assert.equal(nodes.get('pause-label').textContent,'Play');
   nodes.get('timeline-play').listeners.click();await tick(300);await tick(400);
   nodes.get('timeline-play').listeners.click();assert.equal(nodes.get('pause-label').textContent,'Play');

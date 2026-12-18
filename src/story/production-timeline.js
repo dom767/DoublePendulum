@@ -1,3 +1,22 @@
+/** Read-only animation directions from the approved two-minute script. */
+export const productionDirections=Object.freeze([
+  'Show the single pendulum swinging. Keep the camera still.',
+  'Grow the second arm over four seconds, then let the double pendulum run for six seconds.',
+  'Pause. Over four seconds, pull back to a 3 × 3 grid while all nine morph into nearby starting poses. Start them together and run for six seconds.',
+  'Continue the same nine simulations without a reset or camera movement. Choose the starting neighbourhood so separation becomes visible within this combined sixteen-second run.',
+  'Pause. Expand to a 16 × 16 grid, morph every pendulum to its new starting pose, and pull back to frame the grid. Finish with a short hold.',
+  'Keep the pendulums paused. Fade in the cell colours over three seconds, then hold for two.',
+  'Start all 256 pendulums together. Hold the camera while the pendulums and their colours evolve.',
+  'Pause. Over four seconds, expand to 64 × 64, morph to the new starting poses and pull back. Run together for six seconds. Let individual rods disappear as they become too small to read.',
+  'Over three seconds, crossfade into the full-screen pixel map. Run for five seconds, then pause and transition to the static map over two seconds. Keep the angle axes aligned through the transition.',
+  'Centre the map on (−113.05, −82.19) degrees. Mark four adjacent pixels and show their pendulums alongside the map. Replay their first 2,000 integration steps together, leaving a brief final hold.',
+  'Move to (−118.1588, 29.2342) degrees and zoom to reveal the smaller region. Select four adjacent pixels and replay their pendulums together.',
+  'Move and zoom to (−127.5365, 121.1413) degrees over two seconds. Show four adjacent pixels and run their pendulums alongside the map for five seconds.',
+  'Pan to (−166.1272, −109.7710) degrees over two seconds. Select four adjacent pixels and replay their pendulums for five seconds.',
+  'Return to the nine-pendulum comparison, using a matched-time replay that begins with similar poses and ends with visibly different trajectories.',
+  'Reveal the Single, Grid and Map choices. End with the controls active and leave the viewer in the map.'
+]);
+
 /** The two-minute opening. Durations are authored seconds, independent of physics speed. */
 export const productionPoints=Object.freeze([
   ['single',8,'Pendulums are predictable','Back and forth, the same repeating rhythm'],
@@ -15,14 +34,29 @@ export const productionPoints=Object.freeze([
   ['island-four',7,'Across the map, the rhythm changes','Different beginnings can produce different patterns'],
   ['chaos',5,'This is deterministic chaos','The same rules can amplify tiny differences'],
   ['explore',5,'Feel free to explore','One pendulum. A grid. A whole landscape.']
-].map(([id,duration,heading,caption])=>Object.freeze({id:String(id),duration:Number(duration),heading:String(heading),caption:String(caption),label:String(heading)})));
+].map(([id,duration,heading,caption],index)=>Object.freeze({id:String(id),duration:Number(duration),heading:String(heading),caption:String(caption),label:String(heading),directions:productionDirections[index]})));
 
 export const islandLocations=Object.freeze([
   {center1:-113.05,center2:-82.19,span1:24,span2:24},
   {center1:-118.1588,center2:29.2342,span1:3,span2:3},
   {center1:-127.5365,center2:121.1413,span1:.3,span2:.3},
-  {center1:-166.1272,center2:-109.7710,span1:3,span2:3}
+  {center1:-166.1272,center2:-109.7710,span1:.3,span2:.3}
 ]);
+
+/** Animation phases, in the default seconds of a beat. Edited durations scale these phases together. */
+export function productionCue(id,local) {
+  const transition=id==='nine'||id==='sixteen'||id==='sixty-four';
+  const moveDuration=id==='sixteen'?6:4;
+  const morph=transition?Math.min(1,Math.max(0,local/moveDuration)):1;
+  return {
+    transition,morph,
+    running:id==='single'||id==='double'||id==='nine'&&local>=4-1e-9||id==='diverge'||id==='run'||id==='sixty-four'&&local>=4-1e-9,
+    colour:id==='colour'?Math.min(1,Math.max(0,local/3)):0,
+    live:id==='pixels'&&local>=3&&local<8,
+    staticBlend:id==='pixels'?Math.min(1,Math.max(0,(local-8)/2)):0,
+    neighbourTarget:Math.min(2000,Math.floor(Math.max(0,local-2)*(id==='island-three'||id==='island-four'?400:480)+1e-7))
+  };
+}
 
 export function compileProduction(points=productionPoints) {
   let duration=0;

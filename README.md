@@ -36,7 +36,7 @@ Press **1-7** (outside form controls) or use **Settings > Colour mapping**: **1*
 
 ## Pendulum grid — milestone 2
 
-Use **Grid** in the bottom navigation to switch directly into the configured grid at time zero, preserving playback speed and paused state. The optional guided story remains available through **Play grid story** in Settings.
+Use **Grid** in the bottom navigation to switch directly into the configured grid at time zero, preserving playback speed and paused state. The optional guided story remains available through **Replay opening story** in Settings.
 
 Choose a 2×2, 6×6, 10×10 (default), 16×16, 40×40 or 160×160 grid. Full-domain sampling covers −180° to +180° on each axis. Neighbourhood and nearly-identical presets cover 20° and 0.02° respectively around (110°, 100°). Custom centres and spans are in degrees; ranges crossing ±180° are allowed because the physics and colour mapping are periodic. Presets fill the draft fields; **Apply and restart** applies domain, grid size, masses and lengths together. Samples sit at cell centres, not domain endpoints: initial primary angle increases rightward, and initial secondary angle increases upward. Row 1 is the top. At dense resolutions the small rods give way to the cell colours.
 
@@ -91,25 +91,25 @@ Single, Grid, Map and Fixed Map take over immediately and cancel the story, incl
 | 8-18 | Grow the second arm for four seconds, then continue moving |
 | 18-28 | Pause, reveal and morph nine nearby starts while pulling back for four seconds; run for six |
 | 28-38 | Continue the same nine simulations |
-| 38-46 | Pause; reveal, reset and frame 16-by-16 across the full angle domain |
+| 38-46 | Pause; morph and frame 16-by-16 over six seconds, then hold for two |
 | 46-51 | Fade in angle colours while paused |
 | 51-60 | Run the 256 pendulums together |
 | 60-70 | Reveal/reset/frame 64-by-64 for four seconds, then run for six |
-| 70-80 | Crossfade to one simulation per CSS pixel; run, then prepare a static map |
+| 70-80 | Crossfade to pixels for three seconds, run for five, then crossfade to the static map for two |
 | 80-88 | Map close-up near (-113.05, -82.19) degrees |
 | 88-96 | Map close-up near (-118.1588, 29.2342) degrees |
 | 96-103 | Map close-up near (-127.5365, 121.1413) degrees |
-| 103-110 | Pan to (-166.1272, -109.7710) degrees |
-| 110-115 | Replay the nine nearby starts at 3.2 times speed |
+| 103-110 | Pan for two seconds at the same zoom to (-166.1272, -109.7710), then replay for five |
+| 110-115 | Replay the nine nearby starts to the exact step count reached in the original comparison |
 | 115-120 | Return to the last map and highlight the available modes |
 
-Close-ups resample and recompute full-resolution maps, rather than enlarging a bitmap. Every finished map receives exactly 2,000 steps at the map default timestep (currently 1/240 s). Each close-up marks four adjacent pixels and independently replays those exact pixel-centre starts for the first 2,000 steps with the same timestep. Replays run at twice real time to fit the beats; their labels show step counts and both initial angles. Coordinates identify each neighbourhood centre, so the four sampled coordinates vary slightly with viewport resolution. Static computation uses the existing progressive tiled runner with explicitly marked previews. Resize resamples to the new CSS-pixel dimensions. These finite-time patterns do not establish long-term stability.
+Close-ups resample and recompute full-resolution maps, rather than enlarging a bitmap. Every finished map receives exactly 2,000 steps at the map default timestep (currently 1/240 s). Each close-up marks four adjacent pixels and independently replays those exact pixel-centre starts for the first 2,000 steps with the same timestep. The first two neighbour replays run at twice real time with a brief final hold; the last two spread their 2,000 steps over the full five-second replay. Labels show step counts and both initial angles. Coordinates identify each neighbourhood centre, so the four sampled coordinates vary slightly with viewport resolution. Static computation uses the existing progressive tiled runner with explicitly marked previews. Resize resamples to the new CSS-pixel dimensions. These finite-time patterns do not establish long-term stability.
 
-Playback ends in the existing interactive static map at the last close-up domain. Replay is available in the story footer; **Play grid story** in Settings also replays the complete new opening. The older grid-story modules remain as reference/verification code, but no longer drive the UI.
+Playback ends in the existing interactive static map at the last close-up domain. Replay is available in the story footer; **Replay opening story** in Settings also replays the complete new opening. The older grid-story modules remain as reference/verification code, but no longer drive the UI.
 
 ## Story timeline editor
 
-Open **Story timeline** during the story, or through Settings. Its 15 points match the current opening. Click a point to pause and reconstruct its beginning. Each point has an independent duration (0-600 seconds), heading and text. Downstream start times and the authored total update immediately. Reconstruction runs in bounded GPU batches; selecting a different point cancels the obsolete reconstruction. Map preparation may extend preview loading.
+Open **Story timeline** during the story, or through Settings. Its 15 points match the current opening and display the approved read-only animation directions beside each heading and text. Click a point to pause and reconstruct its beginning. Each point has an independent duration (0-600 seconds), heading and text. Downstream start times and the authored total update immediately. Reconstruction runs in bounded GPU batches; selecting a different point cancels the obsolete reconstruction. Map preparation may extend preview loading.
 
 Changes apply only to this tab and reset on reload or **Restore default story**. **Export JSON** downloads a version 3 story file containing stable IDs, durations, headings and text. **Import story JSON** validates all points before replacing the draft. Earlier version 1/2 files describe the superseded grid sequence and are rejected. Export the tuned file to keep it or send it back for an update to the checked-in defaults. Point order and animation actions remain code changes.
 

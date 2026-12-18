@@ -29,6 +29,7 @@ export function setupStoryTimeline(callbacks) {
         control.addEventListener('change',()=>callbacks.editText(index,field,control.value,true));
         textLabel.appendChild(control);row.appendChild(textLabel);
       }
+      if(point.directions){const directions=document.createElement('p');directions.className='hint';directions.textContent='Animation: '+point.directions;row.appendChild(directions);}
       list.appendChild(row);rows.push({row,button,stamp});
     }
     update(timeline,0);

@@ -168,3 +168,12 @@ Implemented stages: single arm; four-second growth; 3-by-3 nearby comparison; 16
 Evidence: 79 Node tests pass via explicit test-file discovery on Node 22, including complete UI playback, fixed map/replay step counts, adjacency sampling, pause, reduced motion, JSON validation and in-flight cancellation. TypeScript passes. A real headless Chrome/WebGPU run rendered the complete sequence at 640-by-560 and 360-by-800 using a controlled frame clock; screenshots informed caption contrast and close-up layout corrections. This verifies GPU execution and rendered content, not real-time recording performance. The reference physics produces over three radians of wrapped separation among the nine starts after sixteen simulation seconds.
 
 Remaining: review the pacing at recording resolution and real-time GPU performance, and confirm the four chosen neighbourhood framings artistically. Preparation/catch-up explicitly extends elapsed viewing time rather than skipping simulation. No deployment performed. The existing npm test command fails directory discovery on this machine's Node 22; passing explicit test paths runs all tests successfully.
+
+
+## Approved narrative alignment - 2026-12-18
+
+Kept the approved 15 headings, subtitles and 120-second beat boundaries. Added the verbatim animation directions to each timeline point. Corrected all-cell morphing, the six-second 16-by-16 pullback plus two-second hold, authored-time four-second arm growth, the two-second live-to-static map crossfade, the final fixed-scale pan, five-second final neighbour replays and a comparison replay that reaches exactly the original simulation step count. Caption changes now occur on the same frame as the beat boundary. Only Single, Grid and Map receive the closing invitation highlight.
+
+Regression checks cover these phase boundaries, five full seconds of live pixel simulation, sixteen seconds of the original nearby comparison, matched replay step counts, all-nine morph poses and same-frame caption changes. Existing pause, autoplay cancellation, timeline editing and map handoff checks remain in place. GPU preparation still explicitly extends wall-clock viewing time on slow hardware.
+
+Verification for this revision: all 82 tests pass via explicit test-file discovery, TypeScript and packaging pass, and real headless Chrome/WebGPU playback completes at 800-by-640 with the revised morph, static-map fade, fixed-scale pan and complete interactive-map handoff. Real-time recording performance remains unmeasured.
