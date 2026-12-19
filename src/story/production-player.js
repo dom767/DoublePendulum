@@ -210,7 +210,7 @@ export class ProductionPlayer {
       const from=id==='nine'?1:id==='sixteen'?3:16;
       const cells=transition?(this.reduced?this.size:blend(from,this.size,cue.morph)):this.size;
       const colour=index<5||id==='chaos'?0:id==='colour'?ease(cue.colour):1;
-      const scene={...storyFrame(0),size:this.size,cells,previousSize:this.previousSize,centeredExpansion:id==='sixteen'||id==='sixty-four',stage:id==='nine'?0:1,opening:u,newOpacity:transition?u:1,resetBlend:transition?u:1,colour,reset:transition};
+      const scene={...storyFrame(0),size:this.size,cells,previousSize:this.previousSize,centeredExpansion:transition,stage:id==='nine'?0:1,opening:u,newOpacity:transition?u:1,resetBlend:transition?u:1,colour,reset:transition};
       const display=transition&&cue.morph<1?resetPoses(this.initial,this.resetFrom,u):this.states;
       this.grid.draw(display,this.p,scene,this.elapsed,[]);return;
     }

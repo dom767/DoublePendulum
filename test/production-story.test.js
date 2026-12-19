@@ -6,6 +6,7 @@ import { createEnsemble, DEG, pixelInitial } from '../src/physics/ensemble.js';
 import { step } from '../src/physics/integrator.js';
 import { defaults, DT } from '../src/physics/pendulum.js';
 import { storyGeometry } from '../src/views/story-grid.js';
+import { SingleView } from '../src/views/single.js';
 import { storyCellOpacity } from '../src/story/grid-story.js';
 
 function fixture() {
@@ -113,6 +114,30 @@ test('all nine pendulums morph from the original pose, including newly revealed 
   player.resetGrid(3,true);
   for(let i=0;i<9;i++)assert.deepEqual(player.resetFrom.subarray(i*4,i*4+4),original);
   assert.notDeepEqual(player.initial.subarray(0,4),original);player.dispose();
+});
+
+test('the original single pendulum becomes the centre of the nine while all eight neighbours fade in',()=>{
+  const {player}=fixture(),point=player.timeline.entries[2];player.resetGrid(3,true);
+  let scene;player.grid.draw=(_states,_p,value)=>{scene=value;};
+  for(const [width,height] of [[1200,800],[390,844]]) {
+    player.draw({index:2,point,local:0});
+    const start=storyGeometry(width,height,defaults,scene),single=SingleView.geometry(width,height,defaults);
+    assert.ok(Math.abs(start.ox+1.5*start.cell-single.cx)<1e-8);
+    assert.ok(Math.abs(start.oy+1.5*start.cell-single.cy)<1e-8);
+    assert.ok(Math.abs(start.cell*.37/(defaults.l1+defaults.l2)-single.scale)<1e-8);
+    assert.equal(storyCellOpacity(scene,1,1),1);
+    for(let row=0;row<3;row++)for(let col=0;col<3;col++) {
+      if(row!==1||col!==1)assert.equal(storyCellOpacity(scene,row,col),0);
+    }
+    player.draw({index:2,point,local:2});
+    assert.equal(storyCellOpacity(scene,1,1),1);
+    assert.equal(storyCellOpacity(scene,0,0),.5);assert.equal(storyCellOpacity(scene,2,2),.5);
+    player.draw({index:2,point,local:4});
+    const end=storyGeometry(width,height,defaults,scene),side=Math.min(width-48,height-310);
+    assert.ok(Math.abs(end.ox-(width-side)/2)<1e-8);
+    assert.equal(end.cell*3,side);assert.equal(storyCellOpacity(scene,0,0),1);
+  }
+  player.dispose();
 });
 
 test('the 64 by 64 grid has its initial poses before the pullback and holds them throughout',async()=>{

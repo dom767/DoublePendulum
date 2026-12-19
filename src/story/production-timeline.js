@@ -3,7 +3,7 @@ import { DEFAULT_MAP_STEPS, DEFAULT_MAP_DT_DENOM } from '../maps/metrics.js';
 export const productionDirections=Object.freeze([
   'Show the single pendulum swinging. Keep the camera still.',
   'Grow the second arm over four seconds, then let the double pendulum run for six seconds.',
-  'Pause. Over four seconds, pull back to a 3 × 3 grid while all nine morph into nearby starting poses. Start them together and run for six seconds.',
+  'Pause. Over four seconds, pull back to a 3 × 3 grid with the original pendulum in the centre and eight neighbours fading in around it, while all nine morph into nearby starting poses. Start them together and run for six seconds.',
   'Continue the same nine simulations without a reset or camera movement. Choose the starting neighbourhood so separation becomes visible within this combined sixteen-second run.',
   'Pause. Expand to a 16 × 16 grid around the existing nine, fading new cells in on every side as the pullback begins. Morph every pendulum to its new starting pose and pull back to frame the grid. Finish with a short hold.',
   'Keep the pendulums paused. Fade in the cell colours over three seconds, then hold for two.',

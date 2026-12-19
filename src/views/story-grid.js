@@ -9,6 +9,11 @@ export function storyGeometry(w,h,p,scene) {
   const side=Math.max(1,Math.min(w-48,h-310)),x=(w-side)/2,y=145+(h-310-side)/2;
   const original=SingleView.geometry(w,h,p),cell0=original.scale*(p.l1+p.l2)/.37,u=scene.opening;
   const opening=scene.stage===0;
+  if(scene.centeredExpansion&&opening) {
+    const cell=u===0?cell0:u===1?side/scene.size:Math.exp(Math.log(cell0)*(1-u)+Math.log(side/scene.size)*u);
+    const cx=original.cx*(1-u)+(x+side/2)*u,cy=original.cy*(1-u)+(y+side/2)*u;
+    return {cell,ox:cx-cell*scene.size/2,oy:cy-cell*scene.size/2,u};
+  }
   if(scene.centeredExpansion) {
     const cell=side/scene.cells,extra=(scene.size-scene.previousSize)/2;
     // Odd/even grid sizes need half a cell of correction at departure to avoid a camera jump.
@@ -72,7 +77,8 @@ export class StoryGridView {
       if(!drawRods)continue;
       const ax=cx+Math.sin(states[i])*p.l1*scale,ay=cy+Math.cos(states[i])*p.l1*scale;
       const bx=ax+Math.sin(states[i+1])*p.l2*scale,by=ay+Math.cos(states[i+1])*p.l2*scale;
-      if(row===0&&col===0&&seconds<13) {
+      const originalCell=scene.centeredExpansion&&scene.stage===0?Math.floor(n/2):0;
+      if(row===originalCell&&col===originalCell&&seconds<13) {
         ctx.globalAlpha=alpha*(1-u)*(scene.reset?1-scene.resetBlend:1)*.28;ctx.strokeStyle='#f2a544';ctx.lineWidth=1.5;ctx.beginPath();
         trail.forEach(([tx,ty],j)=>{if(j===0)ctx.moveTo(cx+tx*scale,cy+ty*scale);else ctx.lineTo(cx+tx*scale,cy+ty*scale);});ctx.stroke();
         ctx.globalAlpha=alpha*(1-u);ctx.strokeStyle='#393329';ctx.lineWidth=1;
