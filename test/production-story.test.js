@@ -71,7 +71,10 @@ test('all stages run, each selected point replays 1000 steps, and every map rece
   const movingRuns=calls.filter(c=>c.gpu===forks[3]&&c.kind==='inplace');
   assert.equal(movingRuns.length,4*61,'Each camera move computes every intermediate map');
   assert.ok(movingRuns.every(call=>call.count===1000&&call.dt===1/120));
-  assert.equal(mapRuns[0],5/DT,'The live pixel field runs for all five simulation seconds');
+  assert.equal(mapRuns[0],5/DT,'The live pixel field keeps its five-second playback duration');
+  const liveSteps=calls.filter(c=>c.gpu===forks[1]&&c.kind==='inplace'&&c.dt===DT*2).reduce((sum,c)=>sum+c.count,0);
+  assert.equal(liveSteps,mapRuns[0],'Every live pixel step uses the doubled timestep');
+  assert.equal(liveSteps*DT*2,10,'Five seconds of playback advances ten simulation seconds');
   const gridRuns=[];let gridRun=null;
   for(const call of calls.filter(c=>c.gpu===forks[0])) {
     if(call.kind==='reset'){if(gridRun)gridRuns.push(gridRun);gridRun={size:call.states.length/4,steps:0};}

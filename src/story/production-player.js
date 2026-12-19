@@ -156,7 +156,7 @@ export class ProductionPlayer {
       if(id==='pixels') {
         if(local<8) {
           const count=delta?Math.min(32,Math.max(0,mapTarget-this.mapSteps)):0;
-          if(count){await this.mapGPU.advanceInPlace(count,this.p,DT);this.mapSteps+=count;}
+          if(count){await this.mapGPU.advanceInPlace(count,this.p,DT*2);this.mapSteps+=count;}
           if(count||!this.colours)this.colours=await this.mapGPU.readColours(0,DEFAULT_MAP_STEPS);
         } else if(this.mapLive){this.capture(this.mapSnapshot);this.startMap(fullDomain);}
       }
