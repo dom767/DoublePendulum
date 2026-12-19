@@ -40,7 +40,7 @@ test('two-minute script exports and validates every editable point atomically',(
   assert.throws(()=>importProduction({version:2,points:productionPoints}));
 });
 
-test('all stages run, exact neighbours replay 1000 steps, and every map receives 1000 steps',async()=>{
+test('all stages run, each selected point replays 1000 steps, and every map receives 1000 steps',async()=>{
   const {player,calls,forks}=fixture();const seen=new Set();
   for(let i=0;i<10000&&player.elapsed<120;i++) {
     const frame=await player.tick(.1,false);seen.add(frame.point.id);
@@ -57,11 +57,10 @@ test('all stages run, exact neighbours replay 1000 steps, and every map receives
   assert.deepEqual(replaySteps,[1000,1000,1000,1000]);
   for(let i=0;i<4;i++) {
     const domain=islandLocations[i];
-    for(let cell=0;cell<4;cell++) {
-      const angles=pixelInitial(40,32,16+Math.floor(cell/2),20+cell%2,domain);
-      assert.equal(previews[i].states[cell*4],Math.fround(angles[0]));
-      assert.equal(previews[i].states[cell*4+1],Math.fround(angles[1]));
-    }
+    const angles=pixelInitial(40,32,16,20,domain);
+    assert.equal(previews[i].states.length,4,'Only one pendulum is simulated per close-up');
+    assert.equal(previews[i].states[0],Math.fround(angles[0]));
+    assert.equal(previews[i].states[1],Math.fround(angles[1]));
   }
   const mapRuns=[];let current=null;
   for(const call of calls.filter(c=>c.gpu===forks[1])) {
@@ -147,6 +146,28 @@ test('the pixel map is drawn only after grid expansion and beneath the fading gr
   }
   player.reduced=true;calls.length=0;player.draw({local:0,index:8,point});
   assert.deepEqual(calls,['map','grid']);player.dispose();
+});
+
+test('one enlarged preview connects all four corners to the selected map point',()=>{
+  for(const [width,height] of [[1200,800],[768,800],[390,844],[360,640]]) {
+    const {player}=fixture(),ctx=player.canvas.getContext('2d'),starts=[],ends=[],images=[],samples=[];
+    Object.defineProperties(player.canvas,{clientWidth:{value:width},clientHeight:{value:height}});
+    player.mapWidth=width;player.mapHeight=height;player.selectPoint();
+    player.preview.view.draw=(_states,_p,_trails,_compare,sample)=>samples.push(sample);
+    ctx.moveTo=(x,y)=>starts.push([x,y]);ctx.lineTo=(x,y)=>ends.push([x,y]);
+    ctx.drawImage=/** @type {any} */((...args)=>images.push(args));
+    player.drawPoint();
+    assert.equal(images.length,1);
+    const [canvas,x,y,w,h]=images[0];
+    assert.equal(canvas,player.preview.canvas);assert.equal(w,h);assert.ok(w>150);
+    assert.ok(x>=0&&y>=120&&x+w<=width&&y+h+40<=height-100);
+    assert.deepEqual(ends,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
+    assert.deepEqual(starts,Array.from({length:4},()=>[player.pixelMarker.u*width,player.pixelMarker.v*height]));
+    const [px,py]=starts[0];assert.ok(px<x||px>x+w||py<y||py>y+h,'The selected point stays outside the preview');
+    player.drawPoint();assert.deepEqual(samples,[true,false],'Paused redraws do not extend the trail');
+    player.previewSteps++;player.drawPoint();assert.equal(samples.at(-1),true);
+    player.dispose();
+  }
 });
 
 test('the returned heading changes on the same frame as its exact beat boundary',async()=>{

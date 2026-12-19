@@ -27,7 +27,7 @@ export class ProductionPlayer {
     this.size=1;this.previousSize=1;this.colours=null;this.nineInitial=null;this.nineEnd=null;this.comparisonSteps=0;
     this.mapWidth=0;this.mapHeight=0;this.mapSteps=0;this.mapLive=false;this.mapPreparing=false;
     this.snapshot=document.createElement('canvas');this.mapSnapshot=document.createElement('canvas');
-    this.previews=Array.from({length:4},()=>{const canvas=document.createElement('canvas');return {canvas,view:new SingleView(canvas,true)};});
+    const previewCanvas=document.createElement('canvas');this.preview={canvas:previewCanvas,view:new SingleView(previewCanvas,true)};
   }
   dispose() {
     this.active=false;this.mapGeneration++;this.mapJob.cancel();this.motion.cancel();
@@ -91,16 +91,12 @@ export class ProductionPlayer {
     if(this.reduced)return;
     this.motion.begin({width:this.mapWidth,height:this.mapHeight,p:this.p,steps:DEFAULT_MAP_STEPS,dtDenom:DEFAULT_MAP_DT_DENOM,metric:'final-angle'},this.previousDomain,this.domain);
   }
-  selectNeighbours() {
+  selectPoint() {
     const row=Math.floor(this.mapHeight/2),col=Math.floor(this.mapWidth/2);
-    this.previewInitial=new Float32Array(16);this.pixelMarkers=[];
-    for(let i=0;i<4;i++) {
-      const r=Math.min(this.mapHeight-1,row+Math.floor(i/2)),c=Math.min(this.mapWidth-1,col+i%2);
-      const angles=pixelInitial(this.mapWidth,this.mapHeight,r,c,this.domain);
-      this.previewInitial.set([angles[0],angles[1],0,0],i*4);
-      this.pixelMarkers.push({u:(c+.5)/this.mapWidth,v:(r+.5)/this.mapHeight,angles});
-      this.previews[i].view.clear();
-    }
+    const angles=pixelInitial(this.mapWidth,this.mapHeight,row,col,this.domain);
+    this.previewInitial=new Float32Array([angles[0],angles[1],0,0]);
+    this.pixelMarker={u:(col+.5)/this.mapWidth,v:(row+.5)/this.mapHeight,angles};
+    this.preview.view.clear();this.previewSampleSteps=-1;
     this.previewStates=this.previewInitial.slice();this.previewGPU.resetStates(this.previewInitial);this.previewSteps=0;
   }
   enter(frame) {
@@ -114,7 +110,7 @@ export class ProductionPlayer {
       case 'pixels':this.capture(this.snapshot);this.startMap(fullDomain,true);break;
       case 'island-one':case 'island-two':case 'island-three':case 'island-four': {
         this.capture(this.mapSnapshot);this.previousDomain={...this.domain};
-        this.startMap(islandLocations[frame.index-9]);this.prepareMotion();this.selectNeighbours();break;
+        this.startMap(islandLocations[frame.index-9]);this.prepareMotion();this.selectPoint();break;
       }
       case 'chaos':this.motion.cancel();this.capture(this.mapSnapshot);this.size=3;this.previousSize=3;this.initial=this.nineInitial??createEnsemble(3,{center1:110,center2:100,span1:.02,span2:.02}).initial;this.states=this.initial.slice();this.gpu.resetStates(this.states);break;
       case 'explore':this.capture(this.snapshot);break;
@@ -129,7 +125,7 @@ export class ProductionPlayer {
       if(frame.index!==this.index)this.enter(frame);
       if(frame.index>=8&&frame.index<=12) {
         const dimensions=this.dimensions();
-        if(dimensions.width!==this.mapWidth||dimensions.height!==this.mapHeight){this.startMap(this.domain,this.mapLive);if(frame.index>=9){this.prepareMotion();this.selectNeighbours();}}
+        if(dimensions.width!==this.mapWidth||dimensions.height!==this.mapHeight){this.startMap(this.domain,this.mapLive);if(frame.index>=9){this.prepareMotion();this.selectPoint();}}
       }
       const seeking=this.seekTarget!==null;
       const delta=Math.min(Math.max(0,frame.point.end-this.elapsed),seeking?Math.min(.1,Math.max(0,this.seekTarget-this.elapsed)):paused?0:Math.min(.1,elapsed));
@@ -220,30 +216,30 @@ export class ProductionPlayer {
       return;
     }
     if(this.mapPreparing||local<2)return;
-    this.drawNeighbours();
+    this.drawPoint();
   }
-  drawNeighbours() {
+  drawPoint() {
     const ctx=this.canvas.getContext('2d');if(!ctx)return;
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,columns=w<480?4:2;
-    const size=Math.max(56,columns===4?Math.min((w-32)/4,100):Math.min((w-48)/2,160,(h-310)/2-44));
-    const originX=columns===4?16:w-2*size-28,originY=columns===4?h-300:145;
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,mobile=w<768;
+    const size=Math.max(56,Math.min(mobile?240:360,w-32,mobile?h/2-166:h-350,mobile?w-32:w*.32));
+    const x=mobile?(w-size)/2:w-size-28,y=mobile?h-150-size:145;
     const colours=getComputedStyle(this.canvas),text=colours.getPropertyValue('--text').trim()||'#f6efe2',bg=colours.getPropertyValue('--bg-raised').trim()||'#262019',accent=colours.getPropertyValue('--accent-amber').trim()||'#f2a544';
-    ctx.save();ctx.font='10px monospace';
-    for(let i=0;i<4;i++) {
-      const marker=this.pixelMarkers[i],px=marker.u*w,py=marker.v*h;
-      ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.strokeRect(px-2,py-2,4,4);
-      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(originX+(i%columns)*(size+(columns===4?0:8))+size/2,originY+Math.floor(i/columns)*(size+48));ctx.stroke();
+    const marker=this.pixelMarker,px=marker.u*w,py=marker.v*h,item=this.preview;
+    Object.defineProperty(item.canvas,'clientWidth',{configurable:true,value:size});Object.defineProperty(item.canvas,'clientHeight',{configurable:true,value:size});
+    item.view.draw(this.previewStates,this.p,true,false,this.previewSteps!==this.previewSampleSteps);
+    this.previewSampleSteps=this.previewSteps;
+    ctx.save();ctx.font='10px monospace';ctx.strokeStyle=accent;ctx.lineWidth=2;
+    ctx.beginPath();
+    for(const [cx,cy] of [[x,y],[x+size,y],[x+size,y+size],[x,y+size]]) {
+      ctx.moveTo(px,py);ctx.lineTo(cx,cy);
     }
-    for(let i=0;i<4;i++) {
-      const item=this.previews[i],x=originX+(i%columns)*(size+(columns===4?0:8)),y=originY+Math.floor(i/columns)*(size+48);
-      item.canvas.width=Math.round(size);item.canvas.height=Math.round(size);
-      Object.defineProperty(item.canvas,'clientWidth',{configurable:true,value:size});Object.defineProperty(item.canvas,'clientHeight',{configurable:true,value:size});
-      item.view.draw(this.previewStates.subarray(i*4,i*4+4),this.p,true,false,true);
-      ctx.fillStyle=bg;ctx.fillRect(x,y,size,size+40);ctx.drawImage(item.canvas,x,y,size,size);
-      ctx.fillStyle=text;const marker=this.pixelMarkers[i];ctx.fillText(`${i+1}: ${(marker.angles[0]/DEG).toFixed(4)}°`,x+2,y+size+11);
-      ctx.fillText(`θ₂ ${(marker.angles[1]/DEG).toFixed(4)}°`,x+2,y+size+23);
-      ctx.fillText(`${this.previewSteps}/${DEFAULT_MAP_STEPS}`,x+2,y+size+35);
-    }
+    ctx.stroke();
+    ctx.fillStyle=bg;ctx.fillRect(x,y,size,size+40);ctx.drawImage(item.canvas,x,y,size,size);
+    ctx.strokeRect(x,y,size,size);ctx.strokeRect(px-2,py-2,4,4);
+    ctx.fillStyle=text;
+    ctx.fillText(`θ₁ ${(marker.angles[0]/DEG).toFixed(4)}°`,x+8,y+size+13);
+    ctx.fillText(`θ₂ ${(marker.angles[1]/DEG).toFixed(4)}°`,x+8,y+size+27);
+    ctx.textAlign='right';ctx.fillText(`${this.previewSteps}/${DEFAULT_MAP_STEPS}`,x+size-8,y+size+27);
     ctx.restore();
   }
 }

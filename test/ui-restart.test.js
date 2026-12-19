@@ -143,7 +143,7 @@ test('grid mode resets the GPU ensemble, steps it, inspects a cell and replays i
   assert.match(nodes.get('view-status').textContent,/1 steps/);
 });
 
-test('autoplay follows the two-minute story, replays neighbours and hands off to the map',async()=>{
+test('autoplay follows the two-minute story, replays selected points and hands off to the map',async()=>{
   const {nodes,calls,tick}=await boot(true);
   nodes.get('view').clientWidth=64;nodes.get('view').clientHeight=48;
   await tick(100);
@@ -167,7 +167,8 @@ test('autoplay follows the two-minute story, replays neighbours and hands off to
   await to(50);assert.equal(calls.filter(c=>c.kind==='advance').length,count,'Colour reveal holds physics');
   await to(61);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===4096*4));
   await to(71);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===64*48*4));
-  await to(89);assert.ok(calls.some(c=>c.kind==='grid'&&c.state.length===16),'Four neighbouring pixel states are replayed');
+  const beforeCloseups=calls.length;
+  await to(89);assert.ok(calls.slice(beforeCloseups).some(c=>c.kind==='grid'&&c.state.length===4),'One selected pixel state is replayed');
   await to(116);assert.equal(nodes.get('app').classList.contains('production-ending'),true);
   await to(120);for(let i=0;i<3;i++)await tick(clock+=100);
   assert.equal(nodes.get('app').classList.contains('story-mode'),false);

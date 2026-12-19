@@ -10,10 +10,10 @@ export const productionDirections=Object.freeze([
   'Start all 256 pendulums together. Hold the camera while the pendulums and their colours evolve.',
   'Pause. Over four seconds, expand to 64 × 64, morph to the new starting poses and pull back. Run together for six seconds. Let individual rods disappear as they become too small to read.',
   'Over two seconds, expand the 64 × 64 grid to fill the screen, then fade it out over one second to reveal the pixel map. Run for five seconds, then pause and transition to the static map over two seconds. Keep the angle axes aligned through the transition.',
-  'Centre the map on (−113.05, −82.19) degrees. Mark four adjacent pixels and show their pendulums alongside the map. Replay their first 1,000 integration steps together, leaving a brief final hold.',
-  'Move to (−118.1588, 29.2342) degrees and zoom to reveal the smaller region. Select four adjacent pixels and replay their pendulums together.',
-  'Move and zoom to (−127.5365, 121.1413) degrees over two seconds. Show four adjacent pixels and run their pendulums alongside the map for five seconds.',
-  'Pan to (−166.1272, −109.7710) degrees over two seconds. Select four adjacent pixels and replay their pendulums for five seconds.',
+  'Centre the map on (−113.05, −82.19) degrees. Mark one pixel and show its pendulum in a larger canvas, connecting all four canvas corners to the selected point with orange lines. Replay its first 1,000 integration steps, leaving a brief final hold.',
+  'Move to (−118.1588, 29.2342) degrees and zoom to reveal the smaller region. Select one pixel and replay its pendulum in the larger canvas with orange corner connections.',
+  'Move and zoom to (−127.5365, 121.1413) degrees over two seconds. Show one selected pixel and run its pendulum in the larger canvas for five seconds, with orange corner connections.',
+  'Pan to (−166.1272, −109.7710) degrees over two seconds. Select one pixel and replay its pendulum in the larger canvas for five seconds, with orange corner connections.',
   'Return to the nine-pendulum comparison, using a matched-time replay that begins with similar poses and ends with visibly different trajectories.',
   'Reveal the Single, Grid and Map choices. End with the controls active and leave the viewer in the map.'
 ]);
