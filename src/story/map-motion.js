@@ -1,16 +1,20 @@
 import { ease } from './grid-story.js';
 import { renderFullFrame } from '../maps/full-frame.js';
 
-/** Keep the angle axes and endpoints fixed; logarithmic spans give a steady zoom. */
+/** Fly above the map: a parabolic pullback frames the journey before descending.
+ * Keep the angle axes aligned and ease departure and arrival to a stop. */
 export function cameraDomain(from,to,progress) {
   const u=ease(progress);
   if(u===0)return {...from};
   if(u===1)return {...to};
+  const distance=Math.hypot(to.center1-from.center1,to.center2-from.center2);
+  const overview=Math.min(360,Math.max(from.span1,from.span2,to.span1,to.span2,distance*1.25));
+  const span=(a,b)=>Math.min(360,a+(b-a)*u+4*u*(1-u)*(overview-(a+b)/2));
   return {
     center1:from.center1+(to.center1-from.center1)*u,
     center2:from.center2+(to.center2-from.center2)*u,
-    span1:Math.min(360,Math.exp(Math.log(from.span1)*(1-u)+Math.log(to.span1)*u)),
-    span2:Math.min(360,Math.exp(Math.log(from.span2)*(1-u)+Math.log(to.span2)*u))
+    span1:span(from.span1,to.span1),
+    span2:span(from.span2,to.span2)
   };
 }
 
