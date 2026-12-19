@@ -2,13 +2,19 @@ import { SingleView } from './single.js';
 import { ease, resetPoses, storyCellOpacity } from '../story/grid-story.js';
 import { writeAnglePixels } from '../render/angle-colour.js';
 
-/** Anchor expansions to the existing grid's top-left, rather than recentering a larger world.
+/** Frame expansions around the existing grid, with a top-left anchor for the legacy story.
  * @param {number} w @param {number} h @param {{l1:number,l2:number}} p
  * @param {ReturnType<typeof import('../story/grid-story.js').storyFrame>} scene */
 export function storyGeometry(w,h,p,scene) {
   const side=Math.max(1,Math.min(w-48,h-310)),x=(w-side)/2,y=145+(h-310-side)/2;
   const original=SingleView.geometry(w,h,p),cell0=original.scale*(p.l1+p.l2)/.37,u=scene.opening;
   const opening=scene.stage===0;
+  if(scene.centeredExpansion) {
+    const cell=side/scene.cells,extra=(scene.size-scene.previousSize)/2;
+    // Odd/even grid sizes need half a cell of correction at departure to avoid a camera jump.
+    const shift=(side-cell*scene.size)/2+(extra-Math.floor(extra))*cell*(1-u);
+    return {cell,ox:x+shift,oy:y+shift,u};
+  }
   return {cell:opening?(u===0?cell0:u===1?side/scene.size:Math.exp(Math.log(cell0)*(1-u)+Math.log(side/scene.size)*u)):side/scene.cells,
     ox:opening?(original.cx-cell0/2)*(1-u)+x*u:x,
     oy:opening?(original.cy-cell0/2)*(1-u)+y*u:y,u};

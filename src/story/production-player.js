@@ -60,9 +60,10 @@ export class ProductionPlayer {
     this.previousSize=this.size;const old=this.states,oldSize=this.size;
     const field=createEnsemble(size,nearby?{center1:110,center2:100,span1:.02,span2:.02}:fullDomain);
     this.initial=field.initial;this.states=this.initial.slice();
+    const offset=oldSize>1?Math.floor((size-oldSize)/2):0;
     // Every new cell starts from a visible old pose, so all cells participate in the morph.
     for(let row=0;row<size;row++)for(let col=0;col<size;col++) {
-      const source=(Math.min(row,oldSize-1)*oldSize+Math.min(col,oldSize-1))*4;
+      const source=(Math.max(0,Math.min(row-offset,oldSize-1))*oldSize+Math.max(0,Math.min(col-offset,oldSize-1)))*4;
       this.states.set(old.subarray(source,source+4),(row*size+col)*4);
     }
     this.resetFrom=this.states.slice();this.states=this.initial.slice();this.size=size;this.gpu.resetStates(this.initial);this.steps=0;this.accumulator=0;
@@ -195,7 +196,7 @@ export class ProductionPlayer {
       const from=id==='nine'?1:id==='sixteen'?3:16;
       const cells=transition?(this.reduced?this.size:blend(from,this.size,cue.morph)):this.size;
       const colour=index<5||id==='chaos'?0:id==='colour'?ease(cue.colour):1;
-      const scene={...storyFrame(0),size:this.size,cells,previousSize:this.previousSize,stage:id==='nine'?0:1,opening:u,newOpacity:transition?u:1,resetBlend:transition?u:1,colour,reset:transition};
+      const scene={...storyFrame(0),size:this.size,cells,previousSize:this.previousSize,centeredExpansion:id==='sixteen'||id==='sixty-four',stage:id==='nine'?0:1,opening:u,newOpacity:transition?u:1,resetBlend:transition?u:1,colour,reset:transition};
       const display=transition&&cue.morph<1?resetPoses(this.initial,this.resetFrom,u):this.states;
       this.grid.draw(display,this.p,scene,this.elapsed,[]);return;
     }

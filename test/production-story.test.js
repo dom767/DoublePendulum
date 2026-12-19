@@ -5,6 +5,8 @@ import { ProductionPlayer } from '../src/story/production-player.js';
 import { createEnsemble, DEG, pixelInitial } from '../src/physics/ensemble.js';
 import { step } from '../src/physics/integrator.js';
 import { defaults, DT } from '../src/physics/pendulum.js';
+import { storyGeometry } from '../src/views/story-grid.js';
+import { storyCellOpacity } from '../src/story/grid-story.js';
 
 function fixture() {
   const context=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),measureText:()=>({width:20})},{get:(t,k)=>k in t?t[k]:()=>{}});
@@ -124,6 +126,36 @@ test('the 64 by 64 grid has its initial poses before the pullback and holds them
   await player.tick(.1,false);
   assert.ok(calls.some(c=>c.gpu===forks[0]&&c.kind==='advance'),'Physics starts after the pullback');
   player.dispose();
+});
+
+test('larger grids reveal neighbours on all sides without moving the existing block at departure',()=>{
+  for(const [index,oldSize,size] of [[4,3,16],[7,16,64]]) {
+    const {player}=fixture();player.size=oldSize;
+    player.states=Float32Array.from({length:oldSize*oldSize*4},(_,i)=>i/100);
+    const old=player.states.slice(),point=player.timeline.entries[index],offset=Math.floor((size-oldSize)/2);
+    player.enter({index,point});
+    if(index===4)for(let row=0;row<oldSize;row++)for(let col=0;col<oldSize;col++) {
+      const target=((row+offset)*size+col+offset)*4,source=(row*oldSize+col)*4;
+      assert.deepEqual(player.resetFrom.subarray(target,target+4),old.subarray(source,source+4));
+    }
+    let scene;player.grid.draw=(_states,_p,value)=>{scene=value;};
+    for(const [width,height] of [[1200,800],[390,844]]) {
+      player.draw({index,point,local:0});
+      const start=storyGeometry(width,height,defaults,scene),side=Math.min(width-48,height-310);
+      assert.ok(Math.abs(start.ox+offset*start.cell-(width-side)/2)<1e-8);
+      assert.ok(Math.abs(start.oy+offset*start.cell-(145+(height-310-side)/2))<1e-8);
+      assert.equal(storyCellOpacity(scene,offset,offset),1);
+      for(const [row,col] of [[0,0],[0,size-1],[size-1,0],[size-1,size-1]])assert.equal(storyCellOpacity(scene,row,col),0);
+      player.draw({index,point,local:index===4?3:2});
+      assert.equal(storyCellOpacity(scene,0,0),.5);
+      assert.equal(storyCellOpacity(scene,offset,offset),1);
+      player.draw({index,point,local:index===4?6:4});
+      const end=storyGeometry(width,height,defaults,scene);
+      assert.equal(end.ox,(width-side)/2);assert.equal(end.cell*size,side);
+      assert.equal(storyCellOpacity(scene,size-1,size-1),1);
+    }
+    player.dispose();
+  }
 });
 
 test('the dense grid fills the viewport before fading, with crisp cells and reduced-motion support',()=>{
