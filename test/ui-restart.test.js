@@ -143,7 +143,7 @@ test('grid mode resets the GPU ensemble, steps it, inspects a cell and replays i
   assert.match(nodes.get('view-status').textContent,/1 steps/);
 });
 
-test('autoplay follows the two-minute story, replays selected points and hands off to the map',async()=>{
+test('autoplay ends at persistent mode cards and opens the selected mode',async()=>{
   const {nodes,calls,tick}=await boot(true);
   nodes.get('view').clientWidth=64;nodes.get('view').clientHeight=48;
   await tick(100);
@@ -170,13 +170,30 @@ test('autoplay follows the two-minute story, replays selected points and hands o
   const beforeCloseups=calls.length;
   await to(89);assert.ok(calls.slice(beforeCloseups).some(c=>c.kind==='grid'&&c.state.length===4),'One selected pixel state is replayed');
   await to(116);assert.equal(nodes.get('app').classList.contains('production-ending'),true);
+  assert.equal(nodes.get('story-choices').classList.contains('hidden'),false);
+  for(const name of ['single','grid','map','fixed-map'])assert.equal(nodes.get('explore-'+name+'-image').width,320);
   await to(120);for(let i=0;i<3;i++)await tick(clock+=100);
+  assert.equal(nodes.get('app').classList.contains('production-ending'),true,'The chooser waits for a selection');
+  assert.equal(nodes.get('pause-label').textContent,'Play');
+  nodes.get('explore-fixed-map').listeners.click();await tick(clock+=100);
   assert.equal(nodes.get('app').classList.contains('story-mode'),false);
+  assert.equal(nodes.get('story-choices').classList.contains('hidden'),true);
   assert.equal(nodes.get('fixed-map-toggle').attributes['aria-pressed'],'true');
   nodes.get('play-story').listeners.click();await tick(clock+=100);
   assert.match(nodes.get('story-progress').textContent,/^0.0 \/ 120.0/);
   nodes.get('single-toggle').listeners.click();await tick(clock+=100);
   assert.equal(nodes.get('app').classList.contains('story-mode'),false);
+});
+
+test('every explore card activates the same mode as its menu button',async()=>{
+  for(const [name,menu] of [['single','single-toggle'],['grid','grid-toggle'],['map','field-toggle'],['fixed-map','fixed-map-toggle']]) {
+    const {nodes,tick}=await boot(true);await tick(100);
+    nodes.get('explore-'+name).listeners.click();await tick(200);
+    assert.equal(nodes.get(menu).attributes['aria-pressed'],'true',name);
+    assert.equal(nodes.get('app').classList.contains('story-mode'),false);
+    assert.equal(nodes.get('story-choices').classList.contains('hidden'),true);
+    if(name==='single')assert.equal(nodes.get('opening').value,'fixed');
+  }
 });
 
 test('pixel field matches the canvas, animates in place, then maps exactly 1000 steps',async()=>{

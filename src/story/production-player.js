@@ -27,6 +27,7 @@ export class ProductionPlayer {
     this.size=1;this.previousSize=1;this.colours=null;this.nineInitial=null;this.nineEnd=null;this.comparisonSteps=0;
     this.mapWidth=0;this.mapHeight=0;this.mapSteps=0;this.mapLive=false;this.mapPreparing=false;
     this.snapshot=document.createElement('canvas');this.mapSnapshot=document.createElement('canvas');
+    this.modeSnapshots=Object.fromEntries(['single','grid','map','fixed-map'].map(name=>[name,document.createElement('canvas')]));
     const previewCanvas=document.createElement('canvas');this.preview={canvas:previewCanvas,view:new SingleView(previewCanvas,true)};
   }
   dispose() {
@@ -41,6 +42,17 @@ export class ProductionPlayer {
     this.accumulator=0;this.steps=0;this.mapGeneration++;this.mapJob.cancel();this.motion.cancel();this.field.clear();this.mapPreparing=false;
   }
   capture(target) {target.width=this.canvas.width;target.height=this.canvas.height;target.getContext('2d')?.drawImage(this.canvas,0,0);}
+  captureMode(name) {
+    const target=this.modeSnapshots[name],w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+    let x=0,y=0,width=w,height=h;
+    if(name==='grid') {
+      const geometry=storyGeometry(w,h,this.p,{...storyFrame(0),size:16,cells:16,stage:1,opening:1});
+      x=geometry.ox;y=geometry.oy;width=height=geometry.cell*16;
+    } else if(name==='single'){width=height=Math.min(w,h);x=(w-width)/2;y=(h-height)/2;}
+    target.width=320;target.height=320;
+    const sx=this.canvas.width/w,sy=this.canvas.height/h;
+    target.getContext('2d')?.drawImage(this.canvas,x*sx,y*sy,width*sx,height*sy,0,0,320,320);
+  }
   overlay(target,alpha) {
     const ctx=this.canvas.getContext('2d');if(!ctx||!target.width)return;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(target,0,0,this.canvas.clientWidth,this.canvas.clientHeight);ctx.restore();
@@ -105,14 +117,16 @@ export class ProductionPlayer {
     switch(frame.point.id) {
       case 'single':this.size=1;this.states=new Float32Array([110*DEG,100*DEG,0,0]);this.gpu.resetStates(this.states);this.single.clear();break;
       case 'double':break;
-      case 'nine':this.comparisonSteps=0;this.resetGrid(3,true);break;
+      case 'nine':this.captureMode('single');this.comparisonSteps=0;this.resetGrid(3,true);break;
       case 'sixteen':this.nineEnd=this.states.slice();this.resetGrid(16);break;
       case 'sixty-four':
+        this.captureMode('grid');
         this.resetGrid(64);
         // Prepare the dense colour map before the camera moves; do not morph old evolved poses.
         this.resetFrom=null;break;
       case 'pixels':this.capture(this.snapshot);this.startMap(fullDomain,true);break;
       case 'island-one':case 'island-two':case 'island-three':case 'island-four': {
+        if(frame.point.id==='island-one')this.captureMode('fixed-map');
         this.capture(this.mapSnapshot);this.previousDomain={...this.domain};
         this.startMap(islandLocations[frame.index-9]);this.prepareMotion();this.selectPoint();break;
       }
@@ -162,7 +176,7 @@ export class ProductionPlayer {
           const count=delta?Math.min(32,Math.max(0,mapTarget-this.mapSteps)):0;
           if(count){await this.mapGPU.advanceInPlace(count,this.p,DT*2);this.mapSteps+=count;}
           if(count||!this.colours)this.colours=await this.mapGPU.readColours(0,DEFAULT_MAP_STEPS);
-        } else if(this.mapLive){this.capture(this.mapSnapshot);this.startMap(fullDomain);}
+        } else if(this.mapLive){this.captureMode('map');this.capture(this.mapSnapshot);this.startMap(fullDomain);}
       }
       const neighbourTarget=productionCue(id,endLocal).neighbourTarget;
       if(frame.index>=9&&frame.index<=12&&!this.mapPreparing&&!motionPreparing) {
@@ -202,7 +216,7 @@ export class ProductionPlayer {
     }
     if(id==='explore'){
       const ctx=this.canvas.getContext('2d');ctx?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);
-      this.overlay(this.mapSnapshot,1);return;
+      return;
     }
     if(index>=9&&index<=12&&local<2&&!this.reduced) {
       if(this.motion.complete)this.motion.draw(this.motionField,local/2);

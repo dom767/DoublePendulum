@@ -15,7 +15,7 @@ export const productionDirections=Object.freeze([
   'Pull back, travel across the map and zoom into (−127.5365, 121.1413) degrees along a parabolic camera arc over two seconds. Show one selected pixel and run its pendulum in the larger canvas for five seconds, with orange corner connections.',
   'Pull back, travel across the map and zoom into (−166.1272, −109.7710) degrees along a parabolic camera arc over two seconds. Select one pixel and replay its pendulum in the larger canvas for five seconds, with orange corner connections.',
   'Return to the nine-pendulum comparison, using a matched-time replay that begins with similar poses and ends with visibly different trajectories.',
-  'Reveal the Single, Grid and Map choices. End with the controls active and leave the viewer in the map.'
+  'Hide the map and reveal four centred image cards: Single, Grid, Map and Fixed Map. Keep the cards available until the viewer chooses a mode, using the same navigation as the menu.'
 ]);
 
 /** The two-minute opening. Durations are authored seconds, independent of physics speed. */

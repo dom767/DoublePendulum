@@ -99,7 +99,7 @@
   <div class="caption"><span id="phase">A predictable rhythm</span><p id="explanation">Back and forth, a single pendulum repeats its swing. With no friction, the same starting conditions give the same steady rhythm.</p></div>
   <aside id="story-timeline" class="hidden" aria-label="Story timeline">
     <details open><summary id="timeline-header">Story timeline</summary>
-        <p class="hint">Tab-only story edits. The default opening is 120 seconds. Edit headings, text and durations; changes pause playback. Release a duration slider to reconstruct its preview. Zero seconds makes a transition instantaneous. Map preparation and GPU catch-up can extend viewing time. The story ends in the interactive map. Export JSON to keep edits.</p>
+        <p class="hint">Tab-only story edits. The default opening is 120 seconds. Edit headings, text and durations; changes pause playback. Release a duration slider to reconstruct its preview. Zero seconds makes a transition instantaneous. Map preparation and GPU catch-up can extend viewing time. The story ends with four mode choices. Export JSON to keep edits.</p>
       <p id="timeline-clock" class="mono-note"></p>
       <div class="action-row"><button id="timeline-play">Play / pause</button><button id="timeline-replay">Replay</button><button id="timeline-close">Close</button></div>
       <div class="pair"><button id="timeline-defaults">Restore default story</button><button id="timeline-export">Export JSON</button></div>
@@ -110,6 +110,12 @@
   </aside>
   <section id="story-overlay" class="hidden" aria-label="Guided pendulum chapters">
     <div id="story-copy"><span id="story-chapter" class="eyebrow"></span><h2 id="story-title"></h2><p id="story-caption"></p></div>
+    <div id="story-choices" class="hidden" aria-label="Choose an experiment">
+      <button id="explore-single" type="button"><canvas id="explore-single-image" width="320" height="320" aria-hidden="true"></canvas><span>Single</span></button>
+      <button id="explore-grid" type="button"><canvas id="explore-grid-image" width="320" height="320" aria-hidden="true"></canvas><span>Grid</span></button>
+      <button id="explore-map" type="button"><canvas id="explore-map-image" width="320" height="320" aria-hidden="true"></canvas><span>Map</span></button>
+      <button id="explore-fixed-map" type="button"><canvas id="explore-fixed-map-image" width="320" height="320" aria-hidden="true"></canvas><span>Fixed Map</span></button>
+    </div>
     <div class="story-footer"><span id="story-progress"></span><button id="story-edit">Story timeline</button><button id="replay-story">Replay</button><button id="leave-story">Explore map</button></div>
   </section>
   <nav id="app-nav" aria-label="Simulation controls">

@@ -79,6 +79,7 @@ function stopProduction() {
   if(!production)return;
   production.dispose();production=null;
   element('app').classList.remove('production-ending');
+  element('story-choices').classList.add('hidden');
   mode='single';syncMode();
 }
 function startProduction(index=0,play=!reducedMotion) {
@@ -293,13 +294,15 @@ function syncMode() {
   if(isField) { updateFieldResolutionText(); updateFieldLegend(); updateProbeUI(); }
   renderStatus.classList.toggle('hidden',!(isField&&fieldRun==='map'));
 }
-for(const [id,next] of [['single-toggle','single'],['grid-toggle','grid'],['field-toggle','field'],['fixed-map-toggle','field']]) {
-  element(id).addEventListener('click',()=>{
+for(const [id,next,card] of [['single-toggle','single','single'],['grid-toggle','grid','grid'],['field-toggle','field','map'],['fixed-map-toggle','field','fixed-map']]) {
+  const activate=()=>{
     stopProduction();element('story-timeline').classList.add('hidden');
     if(mode==='story')mode='single';
     if(next==='field')input('field-run').value=id==='fixed-map-toggle'?'map':'animate';
     requestedMode=next;if(next==='single')input('opening').value='fixed';restart();
-  });
+  };
+  element(id).addEventListener('click',activate);
+  element('explore-'+card).addEventListener('click',()=>{activate();canvas.focus();});
 }
 element('settings-toggle').addEventListener('click',()=>{autoplay=false;if(production){stopProduction();requestedMode='single';restart();}});
 element('step').addEventListener('click',()=>{if(production){stopProduction();requestedMode='single';restart();setPaused(true);stepPending=true;}});
@@ -603,10 +606,21 @@ async function frame(now) {
         element('story-copy').style.opacity='1';
         element('story-progress').textContent=`${result.elapsed.toFixed(1)} / ${active.timeline.duration.toFixed(1)} s`;
         element('leave-story').textContent='Explore map';
-        element('app').classList.toggle('production-ending',result.point.id==='explore');
+        const ending=result.point.id==='explore',wasEnding=element('app').classList.contains('production-ending');
+        element('app').classList.toggle('production-ending',ending);
+        element('story-choices').classList.toggle('hidden',!ending);
+        if(ending&&!wasEnding) {
+          for(const name of ['single','grid','map','fixed-map']) {
+            const image=/** @type {HTMLCanvasElement} */(element('explore-'+name+'-image'));
+            image.width=320;image.height=320;
+            const source=active.modeSnapshots[name];
+            if(source.width)image.getContext('2d')?.drawImage(source,0,0,320,320);
+          }
+          if(element('story-timeline').classList.contains('hidden'))element('explore-single').focus();
+        }
         timelineUI.update(active.timeline,result.elapsed,result.index,result.preparing);
         status.textContent=result.preparing?'WebGPU · preparing map motion / replay':result.moving?'WebGPU · map motion preview'+(paused?' · paused':''):'WebGPU · guided story'+(paused?' · paused':'');
-        if(active.elapsed>=active.timeline.duration)finishProduction();
+        if(active.elapsed>=active.timeline.duration&&!paused)setPaused(true);
         return;
       }
       if(queuedDomain&&!resetPending){const domain=queuedDomain;queuedDomain=null;resampleField(domain);}

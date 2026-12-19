@@ -48,6 +48,10 @@ test('all stages run, each selected point replays 1000 steps, and every map rece
     const frame=await player.tick(.1,false);seen.add(frame.point.id);
   }
   assert.equal(player.elapsed,120);assert.equal(seen.size,15);
+  for(const name of ['single','grid','map','fixed-map']) {
+    assert.equal(player.modeSnapshots[name].width,320,`${name} has an actual story preview`);
+    assert.equal(player.modeSnapshots[name].height,320);
+  }
   const gridSizes=calls.filter(c=>c.gpu===forks[0]&&c.kind==='reset').map(c=>c.states.length/4);
   assert.deepEqual(gridSizes,[1,9,256,4096,9]);
   const previews=calls.filter(c=>c.gpu===forks[2]&&c.kind==='reset');assert.equal(previews.length,4);
@@ -220,6 +224,13 @@ test('one enlarged preview connects all four corners to the selected map point',
     player.previewSteps++;player.drawPoint();assert.equal(samples.at(-1),true);
     player.dispose();
   }
+});
+
+test('the explore ending clears the canvas without drawing the map',()=>{
+  const {player}=fixture(),ctx=player.canvas.getContext('2d'),calls=[];
+  ctx.clearRect=()=>calls.push('clear');ctx.drawImage=()=>calls.push('image');
+  player.draw({local:0,index:14,point:player.timeline.entries[14]});
+  assert.deepEqual(calls,['clear']);player.dispose();
 });
 
 test('the returned heading changes on the same frame as its exact beat boundary',async()=>{

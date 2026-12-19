@@ -109,7 +109,7 @@ Close-ups resample and recompute full-resolution maps, rather than enlarging a b
 
 During the story's two-second map moves, the camera pulls back along a parabolic arc to frame the journey, travels across the map, then zooms into the destination. Departure and arrival ease to a stop; the axes stay aligned and reduced-motion users retain camera cuts. This authored camera path does not add a preference. The renderer computes 61 intermediate angle domains using the same step count and timestep as the destination map. These bounded previews have at most 160 pixels on their longest side; neighbouring frames blend during playback, and the full-resolution map appears on arrival. The camera waits for preparation instead of outrunning its rendered images. A dashed border and the status text identify motion previews. Reduced-motion users retain camera cuts. Resize rebuilds the sequence; mode changes and replay cancel pending frames.
 
-Playback ends in the existing interactive static map at the last close-up domain. Replay is available in the story footer; **Replay opening story** in Settings also replays the complete new opening. The older grid-story modules remain as reference/verification code, but no longer drive the UI.
+Playback ends with four centred image cards on a clear background: Single, Grid, Map and Fixed Map. Their previews are captured from the corresponding story views. The cards remain until a mode is chosen and use the same settings and restart behavior as the menu. This replaces the automatic map handoff without adding a preference. **Replay opening story** in Settings also replays the complete new opening. The older grid-story modules remain as reference/verification code, but no longer drive the UI.
 
 ## Story timeline editor
 
