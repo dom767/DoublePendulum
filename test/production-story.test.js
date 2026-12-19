@@ -135,7 +135,7 @@ test('the returned heading changes on the same frame as its exact beat boundary'
   const {player}=fixture();let frame;
   for(let i=0;i<80;i++)frame=await player.tick(.1,false);
   assert.equal(player.elapsed,8);assert.equal(frame.point.id,'double');
-  assert.equal(frame.point.heading,'Add another arm. Motion gets complicated.');player.dispose();
+  assert.equal(frame.point.heading,'But add another arm');player.dispose();
 });
 
 test('zero-duration points remain ordered and paused playback freezes authored time',async()=>{

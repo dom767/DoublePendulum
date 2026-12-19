@@ -20,21 +20,21 @@ export const productionDirections=Object.freeze([
 
 /** The two-minute opening. Durations are authored seconds, independent of physics speed. */
 export const productionPoints=Object.freeze([
-  ['single',8,'Pendulums are predictable','Back and forth, the same repeating rhythm'],
-  ['double',10,'Add another arm. Motion gets complicated.','Will the second arm swing—or spin?'],
-  ['nine',10,'At first, their paths look similar','Nine pendulums. Almost identical starting positions.'],
-  ['diverge',10,'Until they don’t','Tiny differences can lead to very different motion'],
-  ['sixteen',8,'Now look across the starting angles','From −π to π on both axes'],
-  ['colour',5,'Give every angle pair a colour','Each cell’s colour follows its pendulum’s orientation'],
-  ['run',9,'How do they evolve?','The same rules. Different beginnings.'],
-  ['sixty-four',10,'More beginnings. More detail.','At 64 × 64, patterns begin to emerge'],
-  ['pixels',10,'A pendulum for every pixel','Thousands of experiments become a landscape'],
-  ['island-one',8,'Within the landscape, neighbours can move alike','Four nearby starts. Similar motion.'],
-  ['island-two',8,'Smaller pockets appear','Some nearby starts stay together for longer'],
-  ['island-three',7,'Look closer','Another pocket of similar motion'],
-  ['island-four',7,'Across the map, the rhythm changes','Different beginnings can produce different patterns'],
+  ['single',8,'Pendulums are predictable','Back and forth, back and forth they go'],
+  ['double',10,'But add another arm','And the motion gets complicated'],
+  ['nine',10,'Small differences have large effects','Nine pendulums. Almost identical starting positions.'],
+  ['diverge',10,'Small differences have large effects','Those tiny differences eventually lead to divergence'],
+  ['sixteen',8,'Let’s look at all starting positions','From −π to π on both axes'],
+  ['colour',5,'And give each pendulum a colour','The colour is a combination of both pendulums’ angles'],
+  ['run',9,'But what happens next?','The colours rapidly diverge'],
+  ['sixty-four',10,'With even more pendulums','We start to see some shape in the pattern'],
+  ['pixels',10,'A pendulum for every pixel','Now let’s have a pendulum for every pixel'],
+  ['island-one',8,'The central space','Where similar pendulums move together'],
+  ['island-two',8,'Smaller islands of stability','Some nearby starts stay together for longer'],
+  ['island-three',7,'And another island','Another stable configuration of repeatable movement'],
+  ['island-four',7,'And a different island','With a different stable configuration'],
   ['chaos',5,'This is deterministic chaos','The same rules can amplify tiny differences'],
-  ['explore',5,'Feel free to explore','One pendulum. A grid. A whole landscape.']
+  ['explore',5,'Feel free to explore','']
 ].map(([id,duration,heading,caption],index)=>Object.freeze({id:String(id),duration:Number(duration),heading:String(heading),caption:String(caption),label:String(heading),directions:productionDirections[index]})));
 
 export const islandLocations=Object.freeze([
