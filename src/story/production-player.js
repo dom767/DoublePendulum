@@ -209,6 +209,10 @@ export class ProductionPlayer {
       else {this.canvas.getContext('2d')?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);this.overlay(this.mapSnapshot,1);}
       return;
     }
+    if(id==='pixels'&&local<2&&!this.reduced) {
+      this.canvas.getContext('2d')?.clearRect(0,0,this.canvas.clientWidth,this.canvas.clientHeight);
+      this.overlayGrid(local);return;
+    }
     this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · ${DEFAULT_MAP_STEPS} steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
     if(id==='pixels') {
       if(local<8||this.mapLive)this.overlayGrid(local);

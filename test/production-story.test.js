@@ -131,6 +131,24 @@ test('the dense grid fills the viewport before fading, with crisp cells and redu
   }
 });
 
+test('the pixel map is drawn only after grid expansion and beneath the fading grid',()=>{
+  const {player}=fixture(),calls=[];
+  player.canvas.getContext('2d').clearRect=()=>calls.push('clear');
+  player.field.draw=()=>calls.push('map');
+  player.overlayGrid=()=>calls.push('grid');
+  const point=player.timeline.entries[8];
+  for(const local of [0,1,1.999]) {
+    calls.length=0;player.draw({local,index:8,point});
+    assert.deepEqual(calls,['clear','grid']);
+  }
+  for(const local of [2,2.5,3]) {
+    calls.length=0;player.draw({local,index:8,point});
+    assert.deepEqual(calls,['map','grid']);
+  }
+  player.reduced=true;calls.length=0;player.draw({local:0,index:8,point});
+  assert.deepEqual(calls,['map','grid']);player.dispose();
+});
+
 test('the returned heading changes on the same frame as its exact beat boundary',async()=>{
   const {player}=fixture();let frame;
   for(let i=0;i<80;i++)frame=await player.tick(.1,false);
