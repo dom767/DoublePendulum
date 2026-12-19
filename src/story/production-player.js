@@ -106,7 +106,10 @@ export class ProductionPlayer {
       case 'double':break;
       case 'nine':this.comparisonSteps=0;this.resetGrid(3,true);break;
       case 'sixteen':this.nineEnd=this.states.slice();this.resetGrid(16);break;
-      case 'sixty-four':this.resetGrid(64);break;
+      case 'sixty-four':
+        this.resetGrid(64);
+        // Prepare the dense colour map before the camera moves; do not morph old evolved poses.
+        this.resetFrom=null;break;
       case 'pixels':this.capture(this.snapshot);this.startMap(fullDomain,true);break;
       case 'island-one':case 'island-two':case 'island-three':case 'island-four': {
         this.capture(this.mapSnapshot);this.previousDomain={...this.domain};

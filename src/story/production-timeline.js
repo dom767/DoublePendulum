@@ -8,7 +8,7 @@ export const productionDirections=Object.freeze([
   'Pause. Expand to a 16 × 16 grid, morph every pendulum to its new starting pose, and pull back to frame the grid. Finish with a short hold.',
   'Keep the pendulums paused. Fade in the cell colours over three seconds, then hold for two.',
   'Start all 256 pendulums together. Hold the camera while the pendulums and their colours evolve.',
-  'Pause. Over four seconds, expand to 64 × 64, morph to the new starting poses and pull back. Run together for six seconds. Let individual rods disappear as they become too small to read.',
+  'Pause and set all 64 × 64 pendulums to their sampled initial angles before the transition begins. Over four seconds, expand and pull back. Run together for six seconds. Let individual rods disappear as they become too small to read.',
   'Over two seconds, expand the 64 × 64 grid to fill the screen, then fade it out over one second to reveal the pixel map. Run for five seconds, then pause and transition to the static map over two seconds. Keep the angle axes aligned through the transition.',
   'Centre the map on (−113.05, −82.19) degrees. Mark one pixel and show its pendulum in a larger canvas, connecting all four canvas corners to the selected point with orange lines. Replay its first 1,000 integration steps, leaving a brief final hold.',
   'Pull back, travel across the map and zoom into (−118.1588, 29.2342) degrees along a parabolic camera arc over two seconds. Select one pixel and replay its pendulum in the larger canvas with orange corner connections.',

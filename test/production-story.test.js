@@ -109,6 +109,23 @@ test('all nine pendulums morph from the original pose, including newly revealed 
   assert.notDeepEqual(player.initial.subarray(0,4),original);player.dispose();
 });
 
+test('the 64 by 64 grid has its initial poses before the pullback and holds them throughout',async()=>{
+  const {player,calls,forks}=fixture();
+  player.size=16;player.states=new Float32Array(16*16*4).fill(.75);
+  const point=player.timeline.entries[7];
+  player.enter({index:7,point});player.elapsed=point.start;
+  const initial=createEnsemble(64,{center1:0,center2:0,span1:360,span2:360}).initial;
+  assert.deepEqual(player.states,initial);assert.equal(player.resetFrom,null);
+  const shown=[];player.grid.draw=states=>shown.push(states.slice());
+  for(const local of [0,1,2,3.9,4])player.draw({index:7,point,local});
+  assert.ok(shown.every(states=>states.every((value,i)=>value===initial[i])));
+  for(let i=0;i<40;i++)await player.tick(.1,false);
+  assert.equal(calls.filter(c=>c.gpu===forks[0]&&c.kind==='advance').length,0,'Physics waits for the pullback');
+  await player.tick(.1,false);
+  assert.ok(calls.some(c=>c.gpu===forks[0]&&c.kind==='advance'),'Physics starts after the pullback');
+  player.dispose();
+});
+
 test('the dense grid fills the viewport before fading, with crisp cells and reduced-motion support',()=>{
   for(const [width,height] of [[1200,800],[390,844]]) {
     const {player}=fixture(),canvas=player.canvas,ctx=canvas.getContext('2d'),draws=[];
