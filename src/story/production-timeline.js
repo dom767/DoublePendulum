@@ -38,7 +38,7 @@ export const productionPoints=Object.freeze([
 ].map(([id,duration,heading,caption],index)=>Object.freeze({id:String(id),duration:Number(duration),heading:String(heading),caption:String(caption),label:String(heading),directions:productionDirections[index]})));
 
 export const islandLocations=Object.freeze([
-  {center1:-113.05,center2:-82.19,span1:240,span2:240},
+  {center1:-113.05,center2:-82.19,span1:120,span2:120},
   {center1:-118.1588,center2:29.2342,span1:30,span2:30},
   {center1:-127.5365,center2:121.1413,span1:3,span2:3},
   {center1:-166.1272,center2:-109.7710,span1:3,span2:3}
