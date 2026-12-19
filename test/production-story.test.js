@@ -107,6 +107,30 @@ test('all nine pendulums morph from the original pose, including newly revealed 
   assert.notDeepEqual(player.initial.subarray(0,4),original);player.dispose();
 });
 
+test('the dense grid fills the viewport before fading, with crisp cells and reduced-motion support',()=>{
+  for(const [width,height] of [[1200,800],[390,844]]) {
+    const {player}=fixture(),canvas=player.canvas,ctx=canvas.getContext('2d'),draws=[];
+    Object.defineProperties(canvas,{clientWidth:{value:width},clientHeight:{value:height}});
+    player.snapshot.width=width*2;player.snapshot.height=height*2;
+    ctx.drawImage=/** @type {any} */((...args)=>draws.push({args,alpha:ctx.globalAlpha,smoothing:ctx.imageSmoothingEnabled}));
+    const side=Math.min(width-48,height-310),x=(width-side)/2,y=145+(height-310-side)/2;
+    player.overlayGrid(0);
+    assert.deepEqual(draws.at(-1).args.slice(1),[x*2,y*2,side*2,side*2,x,y,side,side]);
+    player.overlayGrid(1);
+    assert.equal(draws.at(-1).alpha,1);
+    assert.deepEqual(draws.at(-1).args.slice(5),[x/2,y/2,(side+width)/2,(side+height)/2]);
+    player.overlayGrid(2);
+    assert.deepEqual(draws.at(-1).args.slice(5),[0,0,width,height]);
+    assert.equal(draws.at(-1).alpha,1);
+    player.overlayGrid(2.5);
+    assert.deepEqual(draws.at(-1).args.slice(5),[0,0,width,height]);
+    assert.equal(draws.at(-1).alpha,.5);assert.equal(draws.at(-1).smoothing,false);
+    const count=draws.length;player.overlayGrid(3);assert.equal(draws.length,count);
+    player.reduced=true;player.overlayGrid(1);assert.equal(draws.length,count);
+    player.dispose();
+  }
+});
+
 test('the returned heading changes on the same frame as its exact beat boundary',async()=>{
   const {player}=fixture();let frame;
   for(let i=0;i<80;i++)frame=await player.tick(.1,false);

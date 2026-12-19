@@ -1,7 +1,7 @@
 import { DT, openingLength, openingVisualLength } from '../physics/pendulum.js';
 import { createEnsemble, createPixelField, pixelInitial, DEG } from '../physics/ensemble.js';
 import { ease, resetPoses, storyFrame } from './grid-story.js';
-import { StoryGridView } from '../views/story-grid.js';
+import { StoryGridView, storyGeometry } from '../views/story-grid.js';
 import { SingleView } from '../views/single.js';
 import { FieldView } from '../views/field.js';
 import { ProgressiveMap } from '../maps/progressive-map.js';
@@ -44,6 +44,17 @@ export class ProductionPlayer {
   overlay(target,alpha) {
     const ctx=this.canvas.getContext('2d');if(!ctx||!target.width)return;
     ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,alpha));ctx.drawImage(target,0,0,this.canvas.clientWidth,this.canvas.clientHeight);ctx.restore();
+  }
+  overlayGrid(local) {
+    if(this.reduced||local>=3)return;
+    const ctx=this.canvas.getContext('2d');if(!ctx||!this.snapshot.width)return;
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+    const {cell,ox,oy}=storyGeometry(w,h,this.p,{...storyFrame(0),size:64,cells:64,stage:1,opening:1});
+    const side=cell*64,u=ease(local/2);
+    const sx=this.snapshot.width/w,sy=this.snapshot.height/h;
+    ctx.save();ctx.globalAlpha=1-ease(local-2);ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(this.snapshot,ox*sx,oy*sy,side*sx,side*sy,ox*(1-u),oy*(1-u),side+(w-side)*u,side+(h-side)*u);
+    ctx.restore();
   }
   resetGrid(size,nearby=false) {
     this.previousSize=this.size;const old=this.states,oldSize=this.size;
@@ -200,7 +211,7 @@ export class ProductionPlayer {
     }
     this.field.draw(this.colours,this.mapWidth,this.mapHeight,this.domain,`${this.mapWidth} × ${this.mapHeight} pendulums`,{isPreview:this.mapPreparing,detailLine:this.mapLive?'Current angles':`Final angles · ${DEFAULT_MAP_STEPS} steps · Δt = 1/${DEFAULT_MAP_DT_DENOM} s`});
     if(id==='pixels') {
-      if(local<8||this.mapLive)this.overlay(this.snapshot,this.reduced?0:1-ease(local/3));
+      if(local<8||this.mapLive)this.overlayGrid(local);
       else this.overlay(this.mapSnapshot,this.mapPreparing?1:this.reduced?0:1-ease(cue.staticBlend));
       return;
     }
